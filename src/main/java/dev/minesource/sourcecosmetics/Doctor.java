@@ -1,0 +1,164 @@
+package dev.minesource.sourcecosmetics;
+
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Bukkit;
+import org.bukkit.command.CommandSender;
+
+import java.util.Locale;
+import java.util.Set;
+
+/** /scosmetics check: revisa la instalación y dice cómo arreglar cada problema (Poka-Yoke). */
+final class Doctor {
+
+    private static final Set<String> MODES = Set.of("auto", "on", "off");
+
+    private final SourceCosmetics plugin;
+    private int ok, warn, bad;
+    private CommandSender to;
+
+    Doctor(SourceCosmetics plugin) {
+        this.plugin = plugin;
+    }
+
+    private boolean es() {
+        return !plugin.lang().code().equals("en");
+    }
+
+    private String t(String es, String en) {
+        return es() ? es : en;
+    }
+
+    private void line(String level, String text) {
+        switch (level) {
+            case "ok" -> ok++;
+            case "warn" -> warn++;
+            default -> bad++;
+        }
+        to.sendMessage(plugin.lang().fmt("check-" + level, Placeholder.unparsed("text", text)));
+    }
+
+    void run(CommandSender sender) {
+        to = sender;
+        ok = warn = bad = 0;
+        plugin.lang().sendFmt(sender, "check-header");
+        catalog();
+        currency();
+        integration();
+        config();
+        menus();
+        sender.sendMessage(plugin.lang().fmt("check-summary", Placeholder.unparsed("ok", String.valueOf(ok)),
+                Placeholder.unparsed("warn", String.valueOf(warn)), Placeholder.unparsed("bad", String.valueOf(bad))));
+    }
+
+    private void catalog() {
+        Cosmetics c = plugin.cosmetics();
+        if (c == null) {
+            line("bad", t("El catálogo no cargó. Mira la consola y revisa los archivos de cosmetics/.",
+                    "The catalog did not load. Check the console and the files in cosmetics/."));
+            return;
+        }
+        line("ok", t("Catálogo cargado: ", "Catalog loaded: ") + c.total() + t(" cosméticos.", " cosmetics."));
+        for (CType ty : CType.values()) {
+            var list = c.list(ty, false);
+            if (list.stream().noneMatch(Cosmetics.Item::enabled)) {
+                line("warn", t("No hay cosméticos activos de tipo " + ty.id + ". Crea con /scosmetics quick " + ty.id + " Nombre1, Nombre2.",
+                        "No enabled cosmetics of type " + ty.id + ". Create with /scosmetics quick " + ty.id + " Name1, Name2."));
+            }
+            for (Cosmetics.Item it : list) {
+                try {
+                    Text.STRICT.deserialize(it.value(), Placeholder.unparsed("player", "x"));
+                    if (!it.subtitle().isEmpty()) Text.STRICT.deserialize(it.subtitle(), Placeholder.unparsed("player", "x"));
+                } catch (RuntimeException ex) {
+                    line("bad", t("cosmetics/" + ty.id + ".yml · '" + it.id() + "' tiene un formato inválido o etiquetas no permitidas (solo colores, negrita, degradados, arcoíris). Corrige su 'value'.",
+                            "cosmetics/" + ty.id + ".yml · '" + it.id() + "' has an invalid format or disallowed tags (only colors, bold, gradients, rainbow). Fix its 'value'."));
+                }
+                if ((ty == CType.JOINMSG || ty == CType.QUITMSG) && !it.value().contains("<player>")) {
+                    line("warn", t("'" + it.id() + "' (" + ty.id + ") no incluye <player>: no se verá quién entra o sale.",
+                            "'" + it.id() + "' (" + ty.id + ") has no <player>: nobody will see who joined or left."));
+                }
+            }
+        }
+    }
+
+    private void currency() {
+        String problem = plugin.money().problem();
+        if (problem != null) {
+            line("bad", problem + t(" Revisa la sección currency de config.yml.", " Check the currency section in config.yml."));
+        } else {
+            line("ok", t("Moneda: ", "Currency: ") + plugin.money().describe());
+        }
+        if (plugin.money().mode() == Money.Mode.INTERNAL) {
+            line("warn", t("Usas monedas internas: dalas con /scosmetics coins give <jugador> <cantidad> o instala Vault + un plugin de economía.",
+                    "You use internal coins: give them with /scosmetics coins give <player> <amount> or install Vault + an economy plugin."));
+        }
+    }
+
+    private void integration() {
+        line(plugin.papi() ? "ok" : "warn", plugin.papi()
+                ? t("PlaceholderAPI detectado: %sourcecosmetics_prefix% y compañía están disponibles.", "PlaceholderAPI found: %sourcecosmetics_prefix% and friends are available.")
+                : t("Sin PlaceholderAPI: otros plugins de chat solo podrán leer los metadatos. Instálalo para usar %sourcecosmetics_prefix% en cualquier plugin.",
+                "No PlaceholderAPI: other chat plugins can only read the metadata. Install it to use %sourcecosmetics_prefix% in any plugin."));
+        boolean sc = plugin.bridge().sourceChat();
+        line("ok", sc ? t("SourceChat detectado: él muestra prefijos, tags y colores; SourceCosmetics solo los publica.",
+                "SourceChat found: it shows prefixes, tags and colors; SourceCosmetics only publishes them.")
+                : t("Modo independiente (sin SourceChat): se aplican color de nombre, tab y mensajes; para el chat usa tu plugin de chat con PlaceholderAPI o activa integration.chat-format.",
+                "Standalone mode (no SourceChat): name color, tab and messages are applied; for chat use your chat plugin with PlaceholderAPI or enable integration.chat-format."));
+        for (String k : new String[]{"display-name", "tab", "join-quit", "chat-color", "chat-format", "sourcechat-refresh"}) {
+            String v = plugin.getConfig().getString("integration." + k, "auto").toLowerCase(Locale.ROOT).trim();
+            if (!MODES.contains(v)) {
+                line("bad", "integration." + k + t(" vale '" + v + "'. Usa auto, on u off.", " is '" + v + "'. Use auto, on or off."));
+            }
+        }
+        if (!sc && plugin.getConfig().getString("integration.chat-format", "off").equalsIgnoreCase("off")
+                && Bukkit.getPluginManager().getPlugin("PlaceholderAPI") == null) {
+            line("warn", t("Prefijos y tags no se verán en el chat: no hay SourceChat, PlaceholderAPI ni integration.chat-format.",
+                    "Prefixes and tags will not show in chat: no SourceChat, PlaceholderAPI or integration.chat-format."));
+        }
+        if (plugin.store().nameMode()) {
+            line("ok", t("Identidad por nombre (servidor no premium): los datos no se pierden si cambia el UUID.",
+                    "Name-based identity (offline-mode server): data is kept even if the UUID changes."));
+        }
+    }
+
+    private void config() {
+        String aud = plugin.getConfig().getString("titles.audience", "self");
+        if (!aud.equalsIgnoreCase("self") && !aud.equalsIgnoreCase("all")) {
+            line("bad", t("titles.audience vale '" + aud + "'. Usa self o all.", "titles.audience is '" + aud + "'. Use self or all."));
+        }
+        String lang = plugin.getConfig().getString("language", "es");
+        if (!new java.io.File(plugin.getDataFolder(), "lang/" + lang.toLowerCase(Locale.ROOT) + ".yml").isFile()) {
+            line("bad", t("language '" + lang + "' no existe en lang/.", "language '" + lang + "' does not exist in lang/."));
+        }
+        if (plugin.getConfig().getLong("quick.base-price", 250) < 0) {
+            line("bad", t("quick.base-price no puede ser negativo.", "quick.base-price cannot be negative."));
+        }
+    }
+
+    private void menus() {
+        var f = new java.io.File(plugin.getDataFolder(), "menus.yml");
+        var y = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(f);
+        String[][] menus = {{"shop", "5"}, {"category", "6"}, {"confirm", "3"}};
+        boolean allOk = true;
+        for (String[] m : menus) {
+            int rows = y.getInt(m[0] + ".rows", Integer.parseInt(m[1]));
+            if (rows < 1 || rows > 6) {
+                allOk = false;
+                line("bad", "menus.yml · " + m[0] + ".rows" + t(" debe estar entre 1 y 6.", " must be between 1 and 6."));
+                continue;
+            }
+            var sec = y.getConfigurationSection(m[0]);
+            if (sec == null) continue;
+            for (String k : sec.getKeys(true)) {
+                if (k.endsWith("-slot") || k.endsWith(".slot")) {
+                    int s = y.getInt(m[0] + "." + k, 0);
+                    if (s < 0 || s >= rows * 9) {
+                        allOk = false;
+                        line("bad", "menus.yml · " + m[0] + "." + k + " = " + s + t(" queda fuera del menú (0 a " + (rows * 9 - 1) + ").",
+                                " is outside the menu (0 to " + (rows * 9 - 1) + ")."));
+                    }
+                }
+            }
+        }
+        if (allOk) line("ok", t("menus.yml correcto.", "menus.yml is fine."));
+    }
+}

@@ -1,0 +1,209 @@
+package dev.minesource.sourcecosmetics;
+
+import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.RegisteredServiceProvider;
+
+import java.lang.reflect.Method;
+import java.util.Locale;
+
+/**
+ * Moneda de la tienda. currency.type:
+ * <ul>
+ *   <li><b>auto</b>: Vault si hay economía; si no, las monedas de SourceChat (si está instalado y tiene PlaceholderAPI); si no, interna.</li>
+ *   <li><b>vault</b>: economía de Vault (Essentials, CMI, etc.).</li>
+ *   <li><b>internal</b>: monedas propias de SourceCosmetics (/scosmetics coins give ...).</li>
+ *   <li><b>command</b>: cualquier otro plugin: saldo por un placeholder y cobro por un comando de consola.</li>
+ * </ul>
+ * Vault se usa por reflexión: el plugin no depende de él para arrancar.
+ */
+final class Money {
+
+    enum Mode { VAULT, INTERNAL, COMMAND }
+
+    private final SourceCosmetics plugin;
+    private Object vault;
+    private Method has, balance, withdraw, deposit;
+
+    Money(SourceCosmetics plugin) {
+        this.plugin = plugin;
+    }
+
+    private String configured() {
+        return plugin.getConfig().getString("currency.type", "auto").toLowerCase(Locale.ROOT);
+    }
+
+    private boolean vaultReady() {
+        if (vault != null) return true;
+        try {
+            Class<?> eco = Class.forName("net.milkbowl.vault.economy.Economy");
+            RegisteredServiceProvider<?> rsp = Bukkit.getServicesManager().getRegistration(eco);
+            if (rsp == null) return false;
+            has = eco.getMethod("has", OfflinePlayer.class, double.class);
+            balance = eco.getMethod("getBalance", OfflinePlayer.class);
+            withdraw = eco.getMethod("withdrawPlayer", OfflinePlayer.class, double.class);
+            deposit = eco.getMethod("depositPlayer", OfflinePlayer.class, double.class);
+            vault = rsp.getProvider();
+            return true;
+        } catch (Throwable ex) {
+            return false;
+        }
+    }
+
+    private boolean sourceChatCoins() {
+        return plugin.papi() && Bukkit.getPluginManager().isPluginEnabled("SourceChat");
+    }
+
+    Mode mode() {
+        return switch (configured()) {
+            case "vault" -> Mode.VAULT;
+            case "internal" -> Mode.INTERNAL;
+            case "command" -> Mode.COMMAND;
+            default -> vaultReady() ? Mode.VAULT : sourceChatCoins() ? Mode.COMMAND : Mode.INTERNAL;
+        };
+    }
+
+    private String balancePlaceholder() {
+        String c = configured();
+        if (c.equals("auto") && mode() == Mode.COMMAND) return "%sourcechat_coins%";
+        return plugin.getConfig().getString("currency.command.balance-placeholder", "");
+    }
+
+    private String withdrawCommand() {
+        String c = configured();
+        if (c.equals("auto") && mode() == Mode.COMMAND) return "sourcechat coins take %player% %amount%";
+        return plugin.getConfig().getString("currency.command.withdraw", "");
+    }
+
+    /** Nombre legible del origen del saldo (para /scosmetics info y check). */
+    String describe() {
+        return switch (mode()) {
+            case VAULT -> "Vault";
+            case INTERNAL -> "internal";
+            case COMMAND -> "command (" + balancePlaceholder() + ")";
+        };
+    }
+
+    /** true si la moneda elegida está lista para usarse (Poka-Yoke: se avisa en consola y en /scosmetics check). */
+    String problem() {
+        String c = configured();
+        if (c.equals("vault") && !vaultReady()) return "currency.type es vault pero no hay economía de Vault activa.";
+        if (mode() == Mode.COMMAND) {
+            if (!plugin.papi()) return "currency.type command necesita PlaceholderAPI.";
+            if (balancePlaceholder().isBlank()) return "currency.command.balance-placeholder está vacío.";
+            String w = withdrawCommand();
+            if (w.isBlank() || !w.contains("%player%") || !w.contains("%amount%")) {
+                return "currency.command.withdraw debe contener %player% y %amount%.";
+            }
+        }
+        return null;
+    }
+
+    long balance(Player p) {
+        switch (mode()) {
+            case VAULT -> {
+                if (vaultReady()) {
+                    try {
+                        return (long) ((Double) balance.invoke(vault, p) + 0.0);
+                    } catch (Throwable ignored) {
+                        return 0;
+                    }
+                }
+                return 0;
+            }
+            case COMMAND -> {
+                return commandBalance(p);
+            }
+            default -> {
+                return plugin.store().of(p).coins;
+            }
+        }
+    }
+
+    private long commandBalance(Player p) {
+        if (!plugin.papi()) return 0;
+        String ph = balancePlaceholder();
+        if (ph.isBlank()) return 0;
+        try {
+            String res = PapiHook.apply(p, ph).replaceAll("[^0-9.,]", "").replace(",", "");
+            if (res.isEmpty() || res.equals(".")) return 0;
+            return (long) Double.parseDouble(res);
+        } catch (RuntimeException ex) {
+            return 0;
+        }
+    }
+
+    /** Cobra; false si no alcanza o si el cobro no se pudo confirmar. */
+    boolean withdraw(Player p, long amount) {
+        if (amount <= 0) return true;
+        switch (mode()) {
+            case VAULT -> {
+                if (!vaultReady()) return false;
+                try {
+                    if (!(Boolean) has.invoke(vault, p, (double) amount)) return false;
+                    Object res = withdraw.invoke(vault, p, (double) amount);
+                    return (Boolean) res.getClass().getMethod("transactionSuccess").invoke(res);
+                } catch (Throwable ex) {
+                    plugin.getLogger().warning("Vault falló al cobrar: " + ex);
+                    return false;
+                }
+            }
+            case COMMAND -> {
+                long before = commandBalance(p);
+                if (before < amount) return false;
+                String cmd = withdrawCommand().replace("%player%", p.getName()).replace("%amount%", String.valueOf(amount));
+                if (cmd.startsWith("/")) cmd = cmd.substring(1);
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
+                // Poka-Yoke: se comprueba que el saldo bajó de verdad antes de entregar el cosmético.
+                if (commandBalance(p) > before - amount) {
+                    plugin.getLogger().warning("El comando de cobro no restó el saldo (" + cmd + "). Revisa currency.command.withdraw.");
+                    return false;
+                }
+                return true;
+            }
+            default -> {
+                Store.PData d = plugin.store().of(p);
+                synchronized (d) {
+                    if (d.coins < amount) return false;
+                    d.coins -= amount;
+                }
+                plugin.store().touch();
+                return true;
+            }
+        }
+    }
+
+    /** Ingresa (solo vault / interna; en modo command usa currency.command.deposit si existe). */
+    void deposit(Player p, long amount) {
+        if (amount <= 0) return;
+        switch (mode()) {
+            case VAULT -> {
+                if (!vaultReady()) return;
+                try {
+                    deposit.invoke(vault, p, (double) amount);
+                } catch (Throwable ex) {
+                    plugin.getLogger().warning("Vault falló al ingresar: " + ex);
+                }
+            }
+            case COMMAND -> {
+                String cmd = plugin.getConfig().getString("currency.command.deposit", "");
+                if (cmd.isBlank() && configured().equals("auto")) cmd = "sourcechat coins give %player% %amount%";
+                if (cmd.isBlank()) return;
+                cmd = cmd.replace("%player%", p.getName()).replace("%amount%", String.valueOf(amount));
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd.startsWith("/") ? cmd.substring(1) : cmd);
+            }
+            default -> {
+                Store.PData d = plugin.store().of(p);
+                synchronized (d) {
+                    d.coins += amount;
+                }
+                plugin.store().touch();
+            }
+        }
+    }
+
+    String fmt(long amount) {
+        return amount + " " + plugin.getConfig().getString("currency.symbol", "⛁");
+    }
+}

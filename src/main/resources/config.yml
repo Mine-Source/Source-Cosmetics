@@ -1,0 +1,58 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+#  Source Cosmetics · config.yml
+#  Tienda de cosméticos de chat: prefijos, tags, colores, mensajes y títulos.
+#  Edita, guarda y escribe /scosmetics reload. Para revisar todo: /scosmetics check
+# ═══════════════════════════════════════════════════════════════════════════════
+
+language: es                    # es · en (archivos en lang/; puedes copiar uno y traducirlo)
+
+# ── Moneda ────────────────────────────────────────────────────────────
+# auto     = Vault si hay economía; si no, las monedas de SourceChat (si lo tienes con PlaceholderAPI); si no, internas.
+# vault    = economía de Vault (Essentials, CMI, etc.)
+# internal = monedas propias de SourceCosmetics (/scosmetics coins give <jugador> <cantidad>)
+# command  = cualquier plugin de monedas: saldo por placeholder + cobro por comando de consola
+currency:
+  type: auto
+  symbol: "⛁"
+  command:                      # solo se usa con type: command
+    balance-placeholder: ""     # ej: "%sourcechat_coins%" o "%playerpoints_points%"
+    withdraw: ""                # ej: "sourcechat coins take %player% %amount%" o "points take %player% %amount%"
+    deposit: ""                 # opcional (reembolsos)
+
+# ── Tienda ────────────────────────────────────────────────────────────
+shop:
+  auto-equip: true              # equipar al comprar
+
+titles:
+  audience: self                # self = solo el que entra ve su título · all = todos lo ven
+
+# ── Integración con otros plugins ─────────────────────────────────────
+# SourceCosmetics SIEMPRE publica lo equipado de 3 formas, funcione con el chat que funcione:
+#   1) PlaceholderAPI: %sourcecosmetics_prefix%, %sourcecosmetics_tag%, %sourcecosmetics_chatcolor% ... (ver README)
+#   2) Metadatos del jugador: sourcecosmetics:prefix, :tag, :namecolor, :chatcolor, :joinmsg, :quitmsg, :jointitle
+#   3) Comandos de aviso al cambiar algo (on-change-commands)
+# Los ajustes de abajo deciden si además aplica cosas por su cuenta. Valores: auto · on · off
+#   auto = solo si SourceChat NO está instalado (SourceChat ya se encarga de mostrarlos)
+integration:
+  display-name: auto            # color de nombre en el nombre visible del jugador
+  tab: auto                     # prefijo/tag/color de nombre en la lista de jugadores (tab)
+  tab-format: "<prefix><tag><name>"
+  join-quit: auto               # mensajes de entrada/salida equipados
+  chat-color: auto              # color de chat equipado (se aplica al texto del mensaje)
+  chat-format: off              # formato de chat propio con prefijo y tag. Actívalo (on) SOLO si no usas ningún plugin de chat
+  chat-format-text: "<prefix><tag><name><dark_gray> › <white><message>"
+  sourcechat-refresh: auto      # auto = avisa a SourceChat al cambiar (comando "sourcechat refresh") · on · off
+  on-change-commands: []        # comandos de consola al cambiar algo, ej: ["tabreload", "lp user %player% info"]
+
+# ── Configuración rápida (/scosmetics quick, carpeta quick/) ──────────
+quick:
+  base-price: 250               # precio común; rare x2, epic x4, legendary x8
+  small-caps: false             # tags en ꜱᴍᴀʟʟ ᴄᴀᴘꜱ
+  auto-scan-seconds: 30         # cada cuánto busca archivos nuevos en quick/ (0 = nunca)
+
+catalog:
+  create-defaults: true         # en el primer arranque crea cosméticos de ejemplo
+
+# ── Identidad (servidores premium y no premium) ──────────────────────
+identity:
+  mode: auto                    # auto = detecta online-mode · uuid · name (recomendado para cracked/proxies)

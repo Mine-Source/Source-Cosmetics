@@ -1,0 +1,38 @@
+name: SourceCosmetics
+version: '${project.version}'
+main: dev.minesource.sourcecosmetics.SourceCosmetics
+api-version: '1.21'
+description: Tienda de cosmeticos de chat (prefijos, tags, colores, mensajes y titulos) compatible con cualquier plugin de chat.
+authors: [Mine Source]
+softdepend: [PlaceholderAPI, Vault, SourceChat]
+
+commands:
+  sourcecosmetics:
+    description: Administracion de SourceCosmetics
+    aliases: [scosmetics, scos]
+  cosmetics:
+    description: Tienda de cosmeticos de chat
+    aliases: [shop, tienda]
+  chatcolor:
+    description: Color de tu chat
+    aliases: [color]
+  namecolor:
+    description: Color de tu nombre
+  prefix:
+    description: Tu prefijo
+  tag:
+    description: Tu tag
+  joinmsg:
+    description: Tu mensaje de entrada
+  quitmsg:
+    description: Tu mensaje de salida
+  jointitle:
+    description: Tu titulo de entrada
+
+permissions:
+  sourcecosmetics.use:
+    default: true
+    description: Usar la tienda y equipar cosmeticos
+  sourcecosmetics.admin:
+    default: op
+    description: Administrar el catalogo, dar y quitar cosmeticos, recargar y revisar

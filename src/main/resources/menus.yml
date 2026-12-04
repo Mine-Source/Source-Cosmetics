@@ -1,0 +1,58 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+#  Source Cosmetics · menus.yml — diseño de la tienda
+#  Cambia posiciones, materiales, relleno y sonidos. Guarda y escribe /scosmetics reload.
+#  Posiciones (slot): se cuentan desde 0 arriba a la izquierda, de 9 en 9:
+#    fila 1 = 0-8 · fila 2 = 9-17 · fila 3 = 18-26 · fila 4 = 27-35 · fila 5 = 36-44 · fila 6 = 45-53
+#  Los textos de los botones están en lang/es.yml y lang/en.yml.
+#  Si algo queda mal, /scosmetics check te dice qué corregir. Para volver al diseño original, borra este archivo y recarga.
+# ═══════════════════════════════════════════════════════════════════════════════
+
+sounds:
+  enabled: true                 # "sonido volumen tono"; vacío o none = sin sonido
+  open: "ui.button.click 0.6 1.2"
+  click: "ui.button.click 0.6 1.4"
+  equip: "entity.experience_orb.pickup 0.8 1.4"
+  purchase: "entity.player.levelup 0.8 1.4"
+  error: "entity.villager.no 0.8 1"
+
+# Menú principal: una puerta por tipo de cosmético
+shop:
+  title: ""                     # vacío = el de lang/ (acepta MiniMessage: <gradient:#8B5CF6:#22D3EE>Tienda</gradient>)
+  rows: 5                       # 1 a 6
+  background: BLACK_STAINED_GLASS_PANE   # relleno ("" = ninguno)
+  border: ""                    # marco (filas 3 o más), ej. GRAY_STAINED_GLASS_PANE
+  balance-slot: 4
+  back-slot: 40
+  back-command: auto            # auto = abre el menú de SourceChat si existe · "" = solo cerrar · o un comando sin barra
+  types:                        # slot y material de cada categoría (material vacío = el de siempre)
+    prefix:    { slot: 10, material: "" }
+    tag:       { slot: 12, material: "" }
+    namecolor: { slot: 14, material: "" }
+    chatcolor: { slot: 16, material: "" }
+    joinmsg:   { slot: 20, material: "" }
+    quitmsg:   { slot: 22, material: "" }
+    jointitle: { slot: 24, material: "" }
+
+# Catálogo de una categoría
+category:
+  title: ""
+  rows: 6
+  background: BLACK_STAINED_GLASS_PANE
+  border: ""
+  items-slots: "10-16,19-25,28-34,37-43"   # dónde van los cosméticos (rangos con guion, separados por comas)
+  back-slot: 45
+  prev-slot: 48
+  page-slot: 49
+  next-slot: 50
+  unequip-slot: 53
+
+# Confirmación de compra
+confirm:
+  enabled: true                 # false = compra directa al hacer click
+  title: ""
+  rows: 3
+  background: BLACK_STAINED_GLASS_PANE
+  border: ""
+  yes-slot: 11
+  item-slot: 13
+  no-slot: 15
