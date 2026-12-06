@@ -83,8 +83,10 @@ final class Cosmetics {
                 && plugin.getConfig().getInt("catalog.pack-version", 0) < 2;
         boolean migrateHashtagTags = plugin.getConfig().getBoolean("catalog.create-defaults", true)
                 && plugin.getConfig().getInt("catalog.pack-version", 0) < 3;
+        boolean installAnimatedPack = plugin.getConfig().getBoolean("catalog.create-defaults", true)
+                && plugin.getConfig().getInt("catalog.pack-version", 0) < 4;
 
-        if (installPolishedPack || installExpandedPack || migrateHashtagTags) {
+        if (installPolishedPack || installExpandedPack || migrateHashtagTags || installAnimatedPack) {
             int added = 0;
             for (CType t : CType.values()) {
                 Map<String, Item> existing = m.getOrDefault(t, Map.of());
@@ -121,7 +123,7 @@ final class Cosmetics {
                 List<String> lines = new ArrayList<>();
                 // Solo instalaciones que nunca recibieron el paquete anterior necesitan esos defaults.
                 if (installPolishedPack) lines.addAll(Styler.defaults(t));
-                if (installExpandedPack) lines.addAll(CatalogPack.defaults(t));
+                if (installExpandedPack || installAnimatedPack) lines.addAll(CatalogPack.defaults(t));
                 List<Item> additions = QuickSetup.build(plugin, t, lines, existing.keySet());
                 if (!additions.isEmpty()) {
                     Map<String, Item> merged = new LinkedHashMap<>(existing);
@@ -133,7 +135,7 @@ final class Cosmetics {
                 }
             }
             if (installPolishedPack) plugin.getConfig().set("catalog.polished-pack-installed", true);
-            if (installExpandedPack || migrateHashtagTags) plugin.getConfig().set("catalog.pack-version", 3);
+            if (installExpandedPack || migrateHashtagTags || installAnimatedPack) plugin.getConfig().set("catalog.pack-version", 4);
             plugin.saveConfig();
             plugin.getLogger().info("Paquete de catálogo instalado: " + added + " cosméticos nuevos.");
         }
