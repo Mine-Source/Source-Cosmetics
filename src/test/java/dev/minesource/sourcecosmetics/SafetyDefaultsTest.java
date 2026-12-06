@@ -1,0 +1,40 @@
+package dev.minesource.sourcecosmetics;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class SafetyDefaultsTest {
+
+    @Test
+    void slotRangesAreBoundedAndDeduplicated() {
+        int[] slots = Shop.slots("0-8,10,10,53", new int[]{4});
+        assertArrayEquals(new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 53}, slots);
+    }
+
+    @Test
+    void malformedSlotConfigurationUsesSafeDefault() {
+        int[] fallback = {10, 11, 12};
+        assertArrayEquals(fallback, Shop.slots("not-a-slot", fallback));
+    }
+
+    @Test
+    void outOfRangeSlotsAreNeverReturned() {
+        assertArrayEquals(new int[0], Shop.slots("54-90,-1,99", new int[]{10}));
+    }
+
+    @Test
+    void cosmeticIdsAreNormalizedAndBounded() {
+        assertEquals("elite-dragon", Styler.slug("Élite / Dragón"));
+        assertEquals("item", Styler.slug("!!!"));
+        assertTrue(Styler.slug("a".repeat(100)).length() <= 24);
+    }
+
+    @Test
+    void rarityNamesAreCaseInsensitiveAndPricesArePredictable() {
+        assertTrue(Styler.isRarity("MYTHIC"));
+        assertFalse(Styler.isRarity("godmode"));
+        assertEquals(16, Styler.multiplier("mythic"));
+        assertEquals(1, Styler.multiplier("unknown"));
+    }
+}
