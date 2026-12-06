@@ -50,7 +50,15 @@ quick:
   small-caps: false             # tags en ꜱᴍᴀʟʟ ᴄᴀᴘꜱ
   auto-scan-seconds: 30         # cada cuánto busca archivos nuevos en quick/ (0 = nunca)
 
-limits: {}                      # opcional: "tipo:id": maximo de unidades en circulación; 0 = ilimitado
+limits: {}                      # opcional: "tipo:id": máximo de unidades en circulación; 0 = ilimitado
+
+effects:
+  particles:
+    enabled: true
+  arrow-trails:
+    max-tracked-projectiles: 512
+  glow:
+    enabled: true                # brillo vanilla blanco; evita alterar equipos/scoreboards de otros plugins
 
 catalog:
   create-defaults: true         # en el primer arranque crea cosméticos de ejemplo
