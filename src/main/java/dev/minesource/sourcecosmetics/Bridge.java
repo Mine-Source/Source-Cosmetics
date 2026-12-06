@@ -66,6 +66,7 @@ final class Bridge {
         String now = sig.toString();
         String before = last.put(p.getUniqueId(), now);
         applyNames(p, d);
+        if (plugin.effects() != null) plugin.effects().refresh(p);
         // Si SourceChat se cargó antes que SourceCosmetics, sus nombres/tab se calcularon
         // antes de que existieran estos metadatos. También hay que refrescar en la primera publicación.
         if ((before == null && sourceChat()) || (before != null && !before.equals(now))) notifyChange(p);
