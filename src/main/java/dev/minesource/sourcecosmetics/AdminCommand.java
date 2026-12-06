@@ -172,8 +172,7 @@ final class AdminCommand implements TabExecutor {
         Store.PData d = plugin.store().get(target.id());
         switch (sub) {
             case "give" -> {
-                d.owned.add(it.key());
-                d.serials.putIfAbsent(it.key(), plugin.store().serial(it.key()) + 1);
+                if (d.owned.add(it.key())) d.serials.put(it.key(), plugin.store().serial(it.key()) + 1);
                 d.name = target.name();
                 plugin.store().touch();
                 l().send(s, "cosa-given", Placeholder.unparsed("id", it.id()), Placeholder.unparsed("player", target.name()));
