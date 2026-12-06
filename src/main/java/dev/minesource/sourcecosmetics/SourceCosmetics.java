@@ -52,7 +52,7 @@ public final class SourceCosmetics extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new MenuListener(), this);
 
         PlayerCommands pc = new PlayerCommands(this);
-        for (String c : new String[]{"cosmetics", "chatcolor", "namecolor", "prefix", "tag", "joinmsg", "quitmsg", "jointitle"}) bind(pc, c);
+        for (String c : new String[]{"cosmetics", "chatcolor", "namecolor", "prefix", "tag", "joinmsg", "quitmsg", "jointitle", "particle", "arrowtrail", "glow"}) bind(pc, c);
         bind(new AdminCommand(this), "sourcecosmetics");
 
         if (papi) {
