@@ -147,7 +147,7 @@ final class Events implements Listener {
             if (ownChatFormat) {
                 final Component prefix = cos.slot(d, CType.PREFIX);
                 final Component tag = cos.slot(d, CType.TAG);
-                final String fmt = plugin.getConfig().getString("integration.chat-format-text", "<prefix><tag><name><dark_gray> › <white><message>");
+                final String fmt = plugin.getConfig().getString("integration.chat-format-text", "<prefix><name> <tag><dark_gray> › <white><message>");
                 e.renderer(ChatRenderer.viewerUnaware((source, name, message) -> Text.MM.deserialize(fmt, TagResolver.resolver(
                         Placeholder.component("prefix", prefix),
                         Placeholder.component("tag", tag),
