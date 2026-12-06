@@ -4,7 +4,7 @@ main: dev.minesource.sourcecosmetics.SourceCosmetics
 api-version: '1.21'
 description: Tienda de cosmeticos de chat (prefijos, tags, colores, mensajes y titulos) compatible con cualquier plugin de chat.
 authors: [Mine Source]
-softdepend: [PlaceholderAPI, Vault, SourceChat]
+softdepend: [PlaceholderAPI, Vault]
 
 commands:
   sourcecosmetics:
