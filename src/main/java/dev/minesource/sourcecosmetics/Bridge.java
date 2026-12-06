@@ -113,7 +113,7 @@ final class Bridge {
                 applied = true;
             }
             if (own("tab")) {
-                String fmt = plugin.getConfig().getString("integration.tab-format", "<prefix><tag><name>");
+                String fmt = plugin.getConfig().getString("integration.tab-format", "<prefix><name> <tag>");
                 p.playerListName(Text.MM.deserialize(fmt, TagResolver.resolver(
                         Placeholder.component("prefix", cos.slot(d, CType.PREFIX)),
                         Placeholder.component("tag", cos.slot(d, CType.TAG)),
