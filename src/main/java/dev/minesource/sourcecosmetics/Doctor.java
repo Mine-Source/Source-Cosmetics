@@ -119,7 +119,7 @@ final class Doctor {
                 : t("Modo independiente (sin SourceChat): se aplican color de nombre, tab y mensajes; para el chat usa tu plugin de chat con PlaceholderAPI o activa integration.chat-format.",
                 "Standalone mode (no SourceChat): name color, tab and messages are applied; for chat use your chat plugin with PlaceholderAPI or enable integration.chat-format."));
         for (String k : new String[]{"display-name", "tab", "join-quit", "chat-color", "chat-format", "sourcechat-refresh"}) {
-            String v = plugin.getConfig().getString("integration." + k, "auto").toLowerCase(Locale.ROOT).trim();
+            String v = java.util.Objects.toString(plugin.getConfig().getString("integration." + k, "auto"), "auto").toLowerCase(Locale.ROOT).trim();
             if (!MODES.contains(v)) {
                 line("bad", "integration." + k + t(" vale '" + v + "'. Usa auto, on u off.", " is '" + v + "'. Use auto, on or off."));
             }
@@ -136,16 +136,16 @@ final class Doctor {
     }
 
     private void config() {
-        String aud = plugin.getConfig().getString("titles.audience", "self");
+        String aud = java.util.Objects.toString(plugin.getConfig().getString("titles.audience", "self"), "self");
         if (!aud.equalsIgnoreCase("self") && !aud.equalsIgnoreCase("all")) {
             line("bad", t("titles.audience vale '" + aud + "'. Usa self o all.", "titles.audience is '" + aud + "'. Use self or all."));
         }
-        String currency = plugin.getConfig().getString("currency.type", "auto").toLowerCase(Locale.ROOT);
+        String currency = java.util.Objects.toString(plugin.getConfig().getString("currency.type", "auto"), "auto").toLowerCase(Locale.ROOT);
         if (!Set.of("auto", "vault", "internal", "command").contains(currency)) {
             line("bad", t("currency.type inválido: " + currency + ". Usa auto, vault, internal o command.",
                     "Invalid currency.type: " + currency + ". Use auto, vault, internal or command."));
         }
-        String identity = plugin.getConfig().getString("identity.mode", "auto").toLowerCase(Locale.ROOT);
+        String identity = java.util.Objects.toString(plugin.getConfig().getString("identity.mode", "auto"), "auto").toLowerCase(Locale.ROOT);
         if (!Set.of("auto", "uuid", "name").contains(identity)) {
             line("bad", t("identity.mode inválido: " + identity + ". Usa auto, uuid o name.",
                     "Invalid identity.mode: " + identity + ". Use auto, uuid or name."));
@@ -156,7 +156,7 @@ final class Doctor {
         long scan = plugin.getConfig().getLong("quick.auto-scan-seconds", 30);
         if (scan < 0 || scan > 86_400) line("warn", t("quick.auto-scan-seconds se limita a 0–86400 segundos.",
                 "quick.auto-scan-seconds is clamped to 0–86400 seconds."));
-        String lang = plugin.getConfig().getString("language", "es");
+        String lang = java.util.Objects.toString(plugin.getConfig().getString("language", "es"), "es");
         if (!new java.io.File(plugin.getDataFolder(), "lang/" + lang.toLowerCase(Locale.ROOT) + ".yml").isFile()) {
             line("bad", t("language '" + lang + "' no existe en lang/.", "language '" + lang + "' does not exist in lang/."));
         }
