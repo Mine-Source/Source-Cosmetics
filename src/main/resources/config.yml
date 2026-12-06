@@ -7,7 +7,7 @@
 language: es                    # es · en (archivos en lang/; puedes copiar uno y traducirlo)
 
 # ── Moneda ────────────────────────────────────────────────────────────
-# auto     = Vault si hay economía; si no, las monedas de SourceChat (si lo tienes con PlaceholderAPI); si no, internas.
+# auto     = Vault si hay una economía registrada; si no, monedas internas de SourceCosmetics.
 # vault    = economía de Vault (Essentials, CMI, etc.)
 # internal = monedas propias de SourceCosmetics (/scosmetics coins give <jugador> <cantidad>)
 # command  = cualquier plugin de monedas: saldo por placeholder + cobro por comando de consola
@@ -15,8 +15,8 @@ currency:
   type: auto
   symbol: "⛁"
   command:                      # solo se usa con type: command
-    balance-placeholder: ""     # ej: "%sourcechat_coins%" o "%playerpoints_points%"
-    withdraw: ""                # ej: "sourcechat coins take %player% %amount%" o "points take %player% %amount%"
+    balance-placeholder: ""     # ej: "%tuplugin_saldo%" o "%playerpoints_points%"
+    withdraw: ""                # ej: "tuplugin take %player% %amount%" o "points take %player% %amount%"
     deposit: ""                 # opcional (reembolsos)
 
 # ── Tienda ────────────────────────────────────────────────────────────
