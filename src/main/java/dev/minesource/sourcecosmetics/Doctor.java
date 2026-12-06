@@ -45,6 +45,7 @@ final class Doctor {
         currency();
         integration();
         config();
+        effects();
         menus();
         sender.sendMessage(plugin.lang().fmt("check-summary", Placeholder.unparsed("ok", String.valueOf(ok)),
                 Placeholder.unparsed("warn", String.valueOf(warn)), Placeholder.unparsed("bad", String.valueOf(bad))));
@@ -125,6 +126,22 @@ final class Doctor {
         if (!aud.equalsIgnoreCase("self") && !aud.equalsIgnoreCase("all")) {
             line("bad", t("titles.audience vale '" + aud + "'. Usa self o all.", "titles.audience is '" + aud + "'. Use self or all."));
         }
+        String currency = plugin.getConfig().getString("currency.type", "auto").toLowerCase(Locale.ROOT);
+        if (!Set.of("auto", "vault", "internal", "command").contains(currency)) {
+            line("bad", t("currency.type inválido: " + currency + ". Usa auto, vault, internal o command.",
+                    "Invalid currency.type: " + currency + ". Use auto, vault, internal or command."));
+        }
+        String identity = plugin.getConfig().getString("identity.mode", "auto").toLowerCase(Locale.ROOT);
+        if (!Set.of("auto", "uuid", "name").contains(identity)) {
+            line("bad", t("identity.mode inválido: " + identity + ". Usa auto, uuid o name.",
+                    "Invalid identity.mode: " + identity + ". Use auto, uuid or name."));
+        } else if (!identity.equals("auto")) {
+            line("warn", t("identity.mode se fija al iniciar; reinicia el servidor después de cambiarlo.",
+                    "identity.mode is fixed at startup; restart the server after changing it."));
+        }
+        long scan = plugin.getConfig().getLong("quick.auto-scan-seconds", 30);
+        if (scan < 0 || scan > 86_400) line("warn", t("quick.auto-scan-seconds se limita a 0–86400 segundos.",
+                "quick.auto-scan-seconds is clamped to 0–86400 seconds."));
         String lang = plugin.getConfig().getString("language", "es");
         if (!new java.io.File(plugin.getDataFolder(), "lang/" + lang.toLowerCase(Locale.ROOT) + ".yml").isFile()) {
             line("bad", t("language '" + lang + "' no existe en lang/.", "language '" + lang + "' does not exist in lang/."));
@@ -134,6 +151,17 @@ final class Doctor {
         }
     }
 
+    private void effects() {
+        int budget = plugin.getConfig().getInt("effects.animations.particles-per-player", 14);
+        int tracked = plugin.getConfig().getInt("effects.arrow-trails.max-tracked-projectiles", 512);
+        if (budget < 1 || budget > 24) line("warn", t("effects.animations.particles-per-player se limita a 1–24.",
+                "effects.animations.particles-per-player is clamped to 1–24."));
+        if (tracked < 1 || tracked > 512) line("warn", t("effects.arrow-trails.max-tracked-projectiles se limita a 1–512.",
+                "effects.arrow-trails.max-tracked-projectiles is clamped to 1–512."));
+        line("ok", t("Los efectos usan un planificador compartido y límites de partículas/proyectiles.",
+                "Effects use shared scheduling and particle/projectile limits."));
+    }
+
     private void menus() {
         var f = new java.io.File(plugin.getDataFolder(), "menus.yml");
         var y = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(f);
@@ -141,9 +169,10 @@ final class Doctor {
         boolean allOk = true;
         for (String[] m : menus) {
             int rows = y.getInt(m[0] + ".rows", Integer.parseInt(m[1]));
-            if (rows < 1 || rows > 6) {
+            int minimum = m[0].equals("shop") || m[0].equals("category") ? 6 : 3;
+            if (rows < minimum || rows > 6) {
                 allOk = false;
-                line("bad", "menus.yml · " + m[0] + ".rows" + t(" debe estar entre 1 y 6.", " must be between 1 and 6."));
+                line("bad", "menus.yml · " + m[0] + ".rows" + t(" debe estar entre " + minimum + " y 6 para que no desaparezcan los controles.", " must be between " + minimum + " and 6 so controls remain visible."));
                 continue;
             }
             var sec = y.getConfigurationSection(m[0]);
