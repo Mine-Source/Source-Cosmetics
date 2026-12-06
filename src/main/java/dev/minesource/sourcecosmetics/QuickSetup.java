@@ -31,6 +31,9 @@ import java.util.Set;
  */
 final class QuickSetup {
 
+    private static final int MAX_ENTRIES_PER_FILE = 1_000;
+    private static final long MAX_FILE_BYTES = 1_048_576L;
+
     private final SourceCosmetics plugin;
     private BukkitTask task;
 
@@ -193,7 +196,7 @@ final class QuickSetup {
         for (File f : files) {
             // Evita bloquear el hilo principal con archivos accidentales o maliciosamente enormes.
             try {
-                if (Files.size(f.toPath()) > 1_048_576L) {
+                if (Files.size(f.toPath()) > MAX_FILE_BYTES) {
                     plugin.getLogger().warning("quick/" + f.getName() + " supera 1 MiB y se omitió. Divide el archivo en varios.");
                     continue;
                 }
@@ -212,7 +215,13 @@ final class QuickSetup {
                     for (String key : y.getKeys(false)) {
                         CType t = CType.parse(key);
                         if (t == null) continue;
-                        int n = apply(t, y.getStringList(key));
+                        List<String> entries = y.getStringList(key);
+                        if (entries.size() > MAX_ENTRIES_PER_FILE) {
+                            plugin.getLogger().warning("quick/" + name + " · " + key + " supera " + MAX_ENTRIES_PER_FILE
+                                    + " entradas y se omitió. Divide la lista en varios archivos.");
+                            continue;
+                        }
+                        int n = apply(t, entries);
                         if (n >= 0) {
                             result.merge(t, n, Integer::sum);
                             any = true;
@@ -221,7 +230,13 @@ final class QuickSetup {
                 } else {
                     CType t = CType.parse(base.split("[-_ .]")[0]);
                     if (t != null) {
-                        int n = apply(t, Files.readAllLines(f.toPath(), StandardCharsets.UTF_8));
+                        List<String> entries = Files.readAllLines(f.toPath(), StandardCharsets.UTF_8);
+                        if (entries.size() > MAX_ENTRIES_PER_FILE) {
+                            plugin.getLogger().warning("quick/" + name + " supera " + MAX_ENTRIES_PER_FILE
+                                    + " líneas y se omitió. Divide el archivo.");
+                            continue;
+                        }
+                        int n = apply(t, entries);
                         if (n >= 0) {
                             result.merge(t, n, Integer::sum);
                             any = true;
