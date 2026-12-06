@@ -43,8 +43,8 @@ final class Events implements Listener {
     void reload() {
         ownChatColor = plugin.bridge().own("chat-color");
         ownChatFormat = plugin.bridge().own("chat-format");
-        chatFormat = plugin.getConfig().getString("integration.chat-format-text",
-                "<prefix><name> <tag><dark_gray> › <white><message>");
+        chatFormat = java.util.Objects.toString(plugin.getConfig().getString("integration.chat-format-text",
+                "<prefix><name> <tag><dark_gray> › <white><message>"), "<prefix><name> <tag><dark_gray> › <white><message>");
     }
 
     /** Pide al admin que escriba una lista en el chat (configuración rápida). */
