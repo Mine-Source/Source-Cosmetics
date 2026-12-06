@@ -301,7 +301,8 @@ final class Cosmetics {
     boolean equip(Player p, Item it) {
         Store.PData d = plugin.store().of(p);
         Item current = get(it.type(), it.id());
-        if (current == null || !current.enabled() || !owns(p, d, current)) return false;
+        boolean adminTest = current != null && d.testing.contains(current.key());
+        if (current == null || !current.enabled() || (!adminTest && !owns(p, d, current))) return false;
         d.equipped.put(current.type().id, current.id());
         d.name = p.getName();
         plugin.store().touch();
