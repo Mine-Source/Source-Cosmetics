@@ -231,6 +231,6 @@ final class Money {
     }
 
     String fmt(long amount) {
-        return amount + " " + plugin.getConfig().getString("currency.symbol", "⛁");
+        return amount + " " + java.util.Objects.toString(plugin.getConfig().getString("currency.symbol", "⛁"), "⛁");
     }
 }
