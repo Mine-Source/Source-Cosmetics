@@ -122,7 +122,7 @@ final class QuickSetup {
                 }
                 case GLOW -> {
                     name = Styler.plain(text, 28);
-                    value = text.toUpperCase(Locale.ROOT).replace(" ", "_");
+                    value = "WHITE";
                     icon = Material.GLOW_INK_SAC;
                 }
                 case JOINMSG, QUITMSG -> {
