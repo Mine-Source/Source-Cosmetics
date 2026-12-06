@@ -211,7 +211,6 @@ final class Cosmetics {
 
     boolean owns(Player p, Store.PData d, Item it) {
         return visibleTo(p, it) && (it.price() <= 0
-                || (!it.permission().isEmpty() && p.hasPermission(it.permission()))
                 || d.owned.contains(it.key())
                 || d.testing.contains(it.key()));
     }
