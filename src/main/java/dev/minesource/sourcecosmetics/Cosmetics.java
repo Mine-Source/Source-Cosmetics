@@ -210,7 +210,8 @@ final class Cosmetics {
     boolean visibleTo(Player p, Item it) { return it.permission().isEmpty() || p.hasPermission(it.permission()); }
 
     boolean owns(Player p, Store.PData d, Item it) {
-        return visibleTo(p, it) && (it.price() <= 0
+        boolean unlimitedFree = it.price() <= 0 && plugin.getConfig().getLong("limits." + it.key(), 0L) <= 0;
+        return visibleTo(p, it) && (unlimitedFree
                 || d.owned.contains(it.key())
                 || d.testing.contains(it.key()));
     }
