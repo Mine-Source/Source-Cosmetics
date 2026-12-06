@@ -3,6 +3,7 @@ package dev.minesource.sourcecosmetics;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
+import org.bukkit.World;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
@@ -16,7 +17,10 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Efectos visuales ligeros: partículas de jugador, estelas de flechas y brillo vanilla. */
+/**
+ * Efectos visuales centralizados. Una sola tarea atiende partículas de jugadores,
+ * animaciones y estelas; no crea una tarea por cosmético ni modifica scoreboards ajenos.
+ */
 final class Effects implements Listener {
     private record Trail(AbstractArrow arrow, String particle) {}
 
@@ -25,11 +29,13 @@ final class Effects implements Listener {
     private final Map<UUID, Boolean> appliedGlow = new ConcurrentHashMap<>();
     private org.bukkit.scheduler.BukkitTask playerTask;
     private org.bukkit.scheduler.BukkitTask projectileTask;
+    private long animationTick;
 
     Effects(SourceCosmetics plugin) { this.plugin = plugin; }
 
     void start() {
-        playerTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickPlayers, 10L, 10L);
+        // 4 actualizaciones por segundo: suficiente para movimiento fluido sin saturar el servidor.
+        playerTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickPlayers, 5L, 5L);
         projectileTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickProjectiles, 1L, 1L);
         Bukkit.getPluginManager().registerEvents(this, plugin);
     }
@@ -68,13 +74,108 @@ final class Effects implements Listener {
 
     private void tickPlayers() {
         if (plugin.cosmetics() == null || !plugin.getConfig().getBoolean("effects.particles.enabled", true)) return;
+        boolean animations = plugin.getConfig().getBoolean("effects.animations.enabled", true);
+        int cap = Math.max(1, Math.min(32, plugin.getConfig().getInt("effects.animations.particles-per-player", 14)));
+        long phase = ++animationTick;
         for (Player p : Bukkit.getOnlinePlayers()) {
             Cosmetics.Item item = plugin.cosmetics().equipped(plugin.store().of(p), CType.PARTICLE);
             if (item == null) continue;
-            Particle effect = particle(item.value(), Particle.END_ROD);
-            Location at = p.getLocation().add(0, 0.15, 0);
-            p.getWorld().spawnParticle(effect, at, 2, 0.28, 0.12, 0.28, 0.005);
+            String value = item.value();
+            if (animations && value != null && value.startsWith("anim:")) {
+                spawnAnimated(p.getWorld(), p.getLocation(), value, phase, cap);
+            } else {
+                Particle effect = particle(value, Particle.END_ROD);
+                Location at = p.getLocation().add(0, 0.15, 0);
+                p.getWorld().spawnParticle(effect, at, 2, 0.28, 0.12, 0.28, 0.005);
+            }
         }
+    }
+
+    /** Patrones deterministas; cada patrón emite como máximo el presupuesto configurado. */
+    private void spawnAnimated(World world, Location origin, String id, long phase, int budget) {
+        if (world == null || id == null || !id.startsWith("anim:")) return;
+        String key = id.substring(5).toLowerCase(java.util.Locale.ROOT);
+        double t = phase * 0.22;
+        double baseY = origin.getY() + 0.15;
+        int count = Math.max(1, Math.min(32, budget));
+        switch (key) {
+            case "aurora" -> ring(world, origin, baseY + 0.25 + Math.sin(t) * 0.12, 0.72, count, Particle.END_ROD, t);
+            case "orbit" -> {
+                for (int i = 0; i < count; i++) {
+                    double a = t + (Math.PI * 2 * i / count);
+                    point(world, origin, Math.cos(a) * 0.78, 0.85 + Math.sin(a * 2) * 0.28, Math.sin(a) * 0.78, Particle.PORTAL);
+                }
+            }
+            case "spiral" -> {
+                for (int i = 0; i < count; i++) {
+                    double a = t + i * 0.48;
+                    double y = 0.12 + (i / (double) count) * 1.65;
+                    point(world, origin, Math.cos(a) * (0.18 + y * 0.24), y, Math.sin(a) * (0.18 + y * 0.24), Particle.SOUL_FIRE_FLAME);
+                }
+            }
+            case "halo" -> ring(world, origin, baseY + 2.05, 0.58, count, Particle.END_ROD, t);
+            case "wings" -> {
+                for (int i = 0; i < count / 2; i++) {
+                    double f = i / (double) Math.max(1, count / 2);
+                    double y = 0.55 + f * 1.0;
+                    double x = 0.25 + f * 0.95;
+                    point(world, origin, x, y, Math.sin(t + f * 2) * 0.12, Particle.END_ROD);
+                    point(world, origin, -x, y, Math.sin(t + f * 2) * 0.12, Particle.END_ROD);
+                }
+            }
+            case "runes" -> {
+                for (int i = 0; i < count; i++) {
+                    double a = (Math.PI * 2 * i / count) + t * 0.35;
+                    double r = i % 2 == 0 ? 0.72 : 0.48;
+                    point(world, origin, Math.cos(a) * r, 0.45 + (i % 3) * 0.42, Math.sin(a) * r, Particle.WITCH);
+                }
+            }
+            case "inferno" -> {
+                for (int i = 0; i < count; i++) {
+                    double a = t * 1.5 + i * 0.62;
+                    double y = 0.12 + (i / (double) count) * 1.5;
+                    point(world, origin, Math.cos(a) * 0.38, y, Math.sin(a) * 0.38, i % 2 == 0 ? Particle.FLAME : Particle.SOUL_FIRE_FLAME);
+                }
+            }
+            case "frost" -> {
+                for (int i = 0; i < count; i++) {
+                    double a = t + i * (Math.PI * 2 / count);
+                    point(world, origin, Math.cos(a) * 0.68, 0.35 + Math.sin(t + i) * 0.55, Math.sin(a) * 0.68, Particle.CHERRY_LEAVES);
+                }
+            }
+            case "galaxy" -> {
+                ring(world, origin, baseY + 0.45, 0.9, count / 2 + 1, Particle.PORTAL, -t);
+                ring(world, origin, baseY + 1.15, 0.52, count / 2 + 1, Particle.END_ROD, t * 1.4);
+            }
+            case "hearts" -> {
+                double pulse = 0.75 + Math.sin(t * 1.8) * 0.16;
+                for (int i = 0; i < count; i++) {
+                    double a = Math.PI * 2 * i / count;
+                    point(world, origin, Math.cos(a) * pulse, 0.85 + Math.sin(a * 2) * 0.18, Math.sin(a) * pulse, Particle.HEART);
+                }
+            }
+            case "volt" -> {
+                for (int i = 0; i < count; i++) {
+                    double a = t * 1.7 + i * 2.4;
+                    double r = 0.25 + (i % 3) * 0.22;
+                    point(world, origin, Math.cos(a) * r, 0.25 + (i % 4) * 0.4, Math.sin(a) * r, Particle.ELECTRIC_SPARK);
+                }
+            }
+            case "totem" -> ring(world, origin, baseY + 0.9 + Math.sin(t) * 0.35, 0.65, count, Particle.TOTEM_OF_UNDYING, t);
+            default -> world.spawnParticle(Particle.END_ROD, origin.clone().add(0, 0.2, 0), 2, 0.25, 0.2, 0.25, 0.01);
+        }
+    }
+
+    private void ring(World world, Location origin, double y, double radius, int count, Particle particle, double phase) {
+        int n = Math.max(1, count);
+        for (int i = 0; i < n; i++) {
+            double a = phase + Math.PI * 2 * i / n;
+            point(world, origin, Math.cos(a) * radius, y - origin.getY(), Math.sin(a) * radius, particle);
+        }
+    }
+
+    private void point(World world, Location origin, double x, double y, double z, Particle particle) {
+        world.spawnParticle(particle, origin.clone().add(x, y, z), 1, 0, 0, 0, 0);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -95,13 +196,20 @@ final class Effects implements Listener {
         Trail trail = projectileTrails.remove(event.getEntity().getUniqueId());
         if (trail == null) return;
         Location at = event.getEntity().getLocation();
-        if (at.getWorld() != null) {
+        if (at.getWorld() == null) return;
+        if (trail.particle().startsWith("anim:")) {
+            if (plugin.getConfig().getBoolean("effects.animations.enabled", true)) {
+                spawnAnimated(at.getWorld(), at, trail.particle(), animationTick++, 8);
+            }
+        } else {
             at.getWorld().spawnParticle(particle(trail.particle(), Particle.FLAME), at, 5, 0.05, 0.05, 0.05, 0);
         }
     }
 
     private void tickProjectiles() {
         if (projectileTrails.isEmpty()) return;
+        boolean animations = plugin.getConfig().getBoolean("effects.animations.enabled", true);
+        long phase = animationTick;
         projectileTrails.forEach((id, trail) -> {
             AbstractArrow arrow = trail.arrow();
             if (!arrow.isValid() || arrow.isDead()) {
@@ -110,7 +218,11 @@ final class Effects implements Listener {
             }
             Location at = arrow.getLocation();
             if (at.getWorld() != null) {
-                at.getWorld().spawnParticle(particle(trail.particle(), Particle.FLAME), at, 3, 0.025, 0.025, 0.025, 0);
+                if (trail.particle().startsWith("anim:")) {
+                    if (animations && (phase & 1L) == 0L) spawnAnimated(at.getWorld(), at, trail.particle(), phase, 5);
+                } else {
+                    at.getWorld().spawnParticle(particle(trail.particle(), Particle.FLAME), at, 3, 0.025, 0.025, 0.025, 0);
+                }
             }
             if (arrow.isOnGround()) projectileTrails.remove(id, trail);
         });
