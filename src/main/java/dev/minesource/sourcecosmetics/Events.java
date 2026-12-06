@@ -105,6 +105,7 @@ final class Events implements Listener {
         Player p = e.getPlayer();
         plugin.store().of(p).testing.clear();
         prompts.remove(p.getUniqueId());
+        plugin.shop().clearPlayer(p.getUniqueId());
         plugin.bridge().clear(p);
     }
 
