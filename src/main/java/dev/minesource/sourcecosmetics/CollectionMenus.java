@@ -160,11 +160,11 @@ final class CollectionMenus {
     }
 
     void openWardrobe(Player p) {
-        Gui g=menu(p,"<gradient:#8B5CF6:#22D3EE>Cosmetic Wardrobe</gradient>",3,gg->{
+        Gui g=menu(p,"<gradient:#F72585:#7209B7><bold>✦ ARMARIO COSMÉTICO ✦</bold></gradient>",3,gg->{
             Store.PData d=plugin.store().of(p);
             for(int i=1;i<=3;i++) {
                 final int number=i;
-                final int slot=10+(number-1)*3;
+                final int slot=11+(number-1)*2;
                 String key="set"+number;
                 Map<String,String> saved=d.loadouts.get(key);
                 List<Component> lore=new ArrayList<>();
@@ -194,7 +194,7 @@ final class CollectionMenus {
             gg.set(18,Items.of(Material.ARROW,l().fmt("menu-back"),null),cl->plugin.shop().openShop(p));
             gg.set(22,Items.of(Material.CHEST,l().fmt("wardrobe-info"),List.of(l().fmt("wardrobe-info-lore"))),null);
         });
-        open(g,p);
+        open(g.background(Material.PURPLE_STAINED_GLASS_PANE),p);
     }
 
     void openScout(Player p,int page) {
