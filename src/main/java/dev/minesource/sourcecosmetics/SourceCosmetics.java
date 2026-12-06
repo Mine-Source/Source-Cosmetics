@@ -27,6 +27,7 @@ public final class SourceCosmetics extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        migrateLegacyChatFormats();
         papi = Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI");
         lang = new Lang(this);
         lang.load();
@@ -93,6 +94,20 @@ public final class SourceCosmetics extends JavaPlugin {
         if (store != null) store.saveNow();
     }
 
+    /** Migra los formatos predeterminados antiguos sin pisar formatos personalizados. */
+    private void migrateLegacyChatFormats() {
+        boolean changed = false;
+        if ("<prefix><tag><name>".equals(getConfig().getString("integration.tab-format"))) {
+            getConfig().set("integration.tab-format", "<prefix><name> <tag>");
+            changed = true;
+        }
+        if ("<prefix><tag><name><dark_gray> › <white><message>".equals(getConfig().getString("integration.chat-format-text"))) {
+            getConfig().set("integration.chat-format-text", "<prefix><name> <tag><dark_gray> › <white><message>");
+            changed = true;
+        }
+        if (changed) saveConfig();
+    }
+
     private void bind(TabExecutor ex, String name) {
         PluginCommand c = getCommand(name);
         if (c == null) {
@@ -106,6 +121,7 @@ public final class SourceCosmetics extends JavaPlugin {
     /** Recarga config, idioma, menús y catálogo sin reiniciar. */
     void reload() {
         reloadConfig();
+        migrateLegacyChatFormats();
         lang.load();
         shop.load();
         quick.stop();
