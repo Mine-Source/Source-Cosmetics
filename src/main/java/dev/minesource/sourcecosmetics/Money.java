@@ -47,7 +47,7 @@ final class Money {
             deposit = eco.getMethod("depositPlayer", OfflinePlayer.class, double.class);
             vault = rsp.getProvider();
             return true;
-        } catch (Throwable ex) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
             return false;
         }
     }
@@ -103,7 +103,7 @@ final class Money {
                 if (vaultReady()) {
                     try {
                         return safeAmount((Number) balance.invoke(vault, p));
-                    } catch (Throwable ignored) {
+                    } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
                         return 0;
                     }
                 }
@@ -155,7 +155,7 @@ final class Money {
                     if (!(Boolean) has.invoke(vault, p, (double) amount)) return false;
                     Object res = withdraw.invoke(vault, p, (double) amount);
                     return (Boolean) res.getClass().getMethod("transactionSuccess").invoke(res);
-                } catch (Throwable ex) {
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
                     plugin.getLogger().warning("Vault falló al cobrar: " + ex);
                     return false;
                 }
@@ -210,7 +210,7 @@ final class Money {
                 if (!vaultReady()) return;
                 try {
                     deposit.invoke(vault, p, (double) amount);
-                } catch (Throwable ex) {
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
                     plugin.getLogger().warning("Vault falló al ingresar: " + ex);
                 }
             }
