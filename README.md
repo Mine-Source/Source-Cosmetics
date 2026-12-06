@@ -12,7 +12,7 @@ Esta guía está escrita para personas que **nunca han configurado un plugin**. 
 2. [Instalación en 3 minutos](#2-instalación-en-3-minutos)
 3. [Tu primer día](#3-tu-primer-día)
 4. [Cómo se lleva con tu plugin de chat](#4-cómo-se-lleva-con-tu-plugin-de-chat)
-5. [Los 7 tipos de cosméticos](#5-los-7-tipos-de-cosméticos)
+5. [Los 10 tipos de cosméticos](#5-los-7-tipos-de-cosméticos)
 6. [Crear cosméticos (rápido, a mano o por archivos)](#6-crear-cosméticos)
 7. [Monedas: con qué pagan los jugadores](#7-monedas)
 8. [El diseño de la tienda (menus.yml)](#8-el-diseño-de-la-tienda)
@@ -100,7 +100,7 @@ items:
     price: 800                  # 0 = gratis para todos
     icon: NAME_TAG              # material del icono
     rarity: epic                # common · rare · epic · legendary
-    permission: ""              # opcional: quien tenga este permiso lo tiene gratis
+    permission: ""              # opcional: solo quien tenga este permiso puede verlo/usarlo
     enabled: true               # false = oculto sin borrarlo
 ```
 
