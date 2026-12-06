@@ -112,10 +112,10 @@ final class QuickSetup {
                     value = switch (text.toLowerCase(Locale.ROOT).replace(" ", "_")) {
                         case "spark", "sparkle", "end_rod" -> "END_ROD";
                         case "soul_fire", "soul_fire_flame" -> "SOUL_FIRE_FLAME";
-                        case "flame", "fire" -> "FLAME";
+                        case "flame", "fire", "flame_trail" -> "FLAME";
                         case "heart" -> "HEART";
                         case "note", "musical" -> "NOTE";
-                        case "portal", "ender" -> "PORTAL";
+                        case "portal", "ender", "ender_trail", "end_trail" -> "PORTAL";
                         default -> text.toUpperCase(Locale.ROOT).replace(" ", "_");
                     };
                     icon = type == CType.ARROWTRAIL ? Material.ARROW : Material.FIREWORK_STAR;
