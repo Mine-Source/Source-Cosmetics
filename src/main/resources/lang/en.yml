@@ -23,7 +23,7 @@ state-off: "<red>disabled"
 
 type-prefix: "<gradient:#4CC9F0:#4361EE><bold>✦ RANK / PREFIX</bold></gradient>"
 type-prefix-desc: "✧ Visual style for your actual server rank."
-type-tag: "<gradient:#F9C74F:#F9844A><bold>✦ GLOWING TAGS</bold></gradient>
+type-tag: "<gradient:#F9C74F:#F9844A><bold>✦ GLOWING TAGS</bold></gradient>"
 type-tag-desc: "✧ Shiny labels with symbols and gradients to stand out."
 type-namecolor: "<gradient:#80FFDB:#2DC653><bold>✦ NAME COLOR</bold></gradient>"
 type-namecolor-desc: "✧ Solid colors, hex and gradients."
