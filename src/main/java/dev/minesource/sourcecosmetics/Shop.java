@@ -193,7 +193,7 @@ final class Shop {
                     openCategory(p, CType.PREFIX, pgForPrefix(page));
                 });
             }
-            int per = Math.max(1, area.length - offset);
+            int per = Math.max(0, area.length - offset);
             int pages = Math.max(1, (list.size() + per - 1) / per);
             int pg = Math.min(Math.max(0, page), pages - 1);
             for (int i = 0; i < per; i++) {
