@@ -12,6 +12,10 @@ import org.bukkit.entity.Player;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -58,7 +62,7 @@ final class Cosmetics {
                 }
                 m.put(t, map);
                 items = m;
-                write(t, map);
+                if (!write(t, map)) throw new IllegalStateException("No se pudo crear cosmetics/" + t.id + ".yml");
                 continue;
             }
             YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
@@ -118,7 +122,7 @@ final class Cosmetics {
                     }
                     m.put(t, migrated);
                     existing = migrated;
-                    write(t, migrated);
+                    if (!write(t, migrated)) throw new IllegalStateException("No se pudo guardar la migración de cosmetics/" + t.id + ".yml");
                 }
                 List<String> lines = new ArrayList<>();
                 // Solo instalaciones que nunca recibieron el paquete anterior necesitan esos defaults.
@@ -131,7 +135,7 @@ final class Cosmetics {
                         if (merged.putIfAbsent(it.id(), it) == null) added++;
                     }
                     m.put(t, merged);
-                    write(t, merged);
+                    if (!write(t, merged)) throw new IllegalStateException("No se pudo guardar cosmetics/" + t.id + ".yml");
                 }
             }
             if (installPolishedPack) plugin.getConfig().set("catalog.polished-pack-installed", true);
@@ -154,7 +158,7 @@ final class Cosmetics {
                 s.getString("permission", ""), s.getBoolean("enabled", true));
     }
 
-    private void write(CType t, Map<String, Item> map) {
+    private boolean write(CType t, Map<String, Item> map) {
         YamlConfiguration y = new YamlConfiguration();
         y.options().setHeader(List.of("SourceCosmetics · " + t.id, "Edita a mano o usa /scosmetics add y /scosmetics quick."));
         for (Item it : map.values()) {
@@ -168,21 +172,34 @@ final class Cosmetics {
             if (!it.permission().isEmpty()) y.set(b + "permission", it.permission());
             y.set(b + "enabled", it.enabled());
         }
+        Path target = new File(plugin.getDataFolder(), "cosmetics/" + t.id + ".yml").toPath();
+        Path temp = target.resolveSibling(target.getFileName() + ".tmp");
         try {
-            y.save(new File(plugin.getDataFolder(), "cosmetics/" + t.id + ".yml"));
+            Files.createDirectories(target.getParent());
+            Files.writeString(temp, y.saveToString(), StandardCharsets.UTF_8);
+            try {
+                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
+                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+            return true;
         } catch (IOException ex) {
-            plugin.getLogger().warning("No se pudo guardar cosmetics/" + t.id + ".yml: " + ex.getMessage());
+            try { Files.deleteIfExists(temp); } catch (IOException ignored) { }
+            plugin.getLogger().warning("No se pudo guardar cosmetics/" + t.id + ".yml; se conservó la versión anterior: " + ex.getMessage());
+            return false;
         }
     }
 
-    private synchronized void update(CType t, Consumer<Map<String, Item>> fn) {
-        Map<CType, Map<String, Item>> copy = new EnumMap<>(CType.class);
-        copy.putAll(items);
+    private synchronized boolean update(CType t, Consumer<Map<String, Item>> fn) {
         Map<String, Item> m = new LinkedHashMap<>(items.getOrDefault(t, Map.of()));
         fn.accept(m);
+        // Primero persistir. Si falla el disco, el estado visible tampoco cambia.
+        if (!write(t, m)) return false;
+        Map<CType, Map<String, Item>> copy = new EnumMap<>(CType.class);
+        copy.putAll(items);
         copy.put(t, m);
         items = copy;
-        write(t, m);
+        return true;
     }
 
     /** Copia al catálogo los cosméticos de otra carpeta cosmetics/ que aún no existan. */
@@ -201,8 +218,7 @@ final class Cosmetics {
                 if (it != null && get(t, it.id()) == null) fresh.add(it);
             }
             if (!fresh.isEmpty()) {
-                addAll(t, fresh);
-                added += fresh.size();
+                if (addAll(t, fresh)) added += fresh.size();
             }
         }
         return added;
@@ -230,30 +246,29 @@ final class Cosmetics {
 
     // ------------------------------------------------------------ administración
 
-    void addAll(CType t, Collection<Item> add) {
-        update(t, m -> add.forEach(it -> m.put(it.id(), it)));
+    boolean addAll(CType t, Collection<Item> add) {
+        if (add.isEmpty()) return true;
+        return update(t, m -> add.forEach(it -> m.putIfAbsent(it.id(), it)));
     }
 
     boolean remove(CType t, String id) {
-        boolean[] removed = {false};
-        update(t, m -> removed[0] = m.remove(id.toLowerCase(Locale.ROOT)) != null);
-        return removed[0];
+        String key = id.toLowerCase(Locale.ROOT);
+        if (get(t, key) == null) return false;
+        return update(t, m -> m.remove(key));
     }
 
     boolean setPrice(CType t, String id, long price) {
         Item it = get(t, id);
         if (it == null) return false;
-        update(t, m -> m.put(it.id(), it.withPrice(Math.max(0, price))));
-        return true;
+        return update(t, m -> m.put(it.id(), it.withPrice(Math.max(0, price))));
     }
 
-    /** @return nuevo estado, o null si no existe. */
+    /** @return nuevo estado, o null si no existe o no pudo persistirse. */
     Boolean toggle(CType t, String id) {
         Item it = get(t, id);
         if (it == null) return null;
         boolean next = !it.enabled();
-        update(t, m -> m.put(it.id(), it.withEnabled(next)));
-        return next;
+        return update(t, m -> m.put(it.id(), it.withEnabled(next))) ? next : null;
     }
 
     boolean visibleTo(Player p, Item it) { return it.permission().isEmpty() || p.hasPermission(it.permission()); }
