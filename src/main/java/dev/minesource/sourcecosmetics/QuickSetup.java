@@ -43,7 +43,7 @@ final class QuickSetup {
         dir.mkdirs();
         writeReadme(new File(dir, "LEEME-README.txt"));
         scan();
-        long every = plugin.getConfig().getLong("quick.auto-scan-seconds", 30);
+        long every = Math.max(0L, Math.min(86_400L, plugin.getConfig().getLong("quick.auto-scan-seconds", 30)));
         if (every > 0) task = Bukkit.getScheduler().runTaskTimer(plugin, this::scan, every * 20L, every * 20L);
     }
 
@@ -191,6 +191,16 @@ final class QuickSetup {
         if (files == null || plugin.cosmetics() == null) return result;
 
         for (File f : files) {
+            // Evita bloquear el hilo principal con archivos accidentales o maliciosamente enormes.
+            try {
+                if (Files.size(f.toPath()) > 1_048_576L) {
+                    plugin.getLogger().warning("quick/" + f.getName() + " supera 1 MiB y se omitió. Divide el archivo en varios.");
+                    continue;
+                }
+            } catch (IOException ex) {
+                plugin.getLogger().warning("No se pudo inspeccionar quick/" + f.getName() + ": " + ex.getMessage());
+                continue;
+            }
             String name = f.getName();
             if (name.toUpperCase(Locale.ROOT).startsWith("LEEME")) continue;
             boolean yml = name.toLowerCase(Locale.ROOT).endsWith(".yml");
