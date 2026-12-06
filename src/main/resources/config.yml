@@ -59,7 +59,7 @@ effects:
     max-tracked-projectiles: 512
   animations:
     enabled: true                 # efectos animados de partículas y estelas
-    particles-per-player: 14      # presupuesto máximo por jugador en cada actualización (1-32)
+    particles-per-player: 14      # presupuesto máximo por jugador en cada actualización (1-24)
   glow:
     enabled: true                # brillo vanilla blanco; evita alterar equipos/scoreboards de otros plugins
 

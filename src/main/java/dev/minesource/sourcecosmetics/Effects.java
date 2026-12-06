@@ -14,6 +14,7 @@ import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -23,6 +24,25 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 final class Effects implements Listener {
     private record Trail(AbstractArrow arrow, String particle) {}
+
+    private static final Set<String> ANIMATIONS = Set.of(
+            "aurora", "orbit", "spiral", "halo", "wings", "runes",
+            "inferno", "frost", "galaxy", "hearts", "volt", "totem"
+    );
+
+    static boolean validAnimation(String value) {
+        return value != null && value.startsWith("anim:")
+                && ANIMATIONS.contains(value.substring(5).toLowerCase(java.util.Locale.ROOT));
+    }
+
+    static boolean validParticle(String value) {
+        if (value == null) return false;
+        try {
+            return Particle.valueOf(value.trim().toUpperCase(java.util.Locale.ROOT)).getDataType() == Void.class;
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
 
     private final SourceCosmetics plugin;
     private final Map<UUID, Trail> projectileTrails = new ConcurrentHashMap<>();
@@ -36,7 +56,7 @@ final class Effects implements Listener {
     void start() {
         // 4 actualizaciones por segundo: suficiente para movimiento fluido sin saturar el servidor.
         playerTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickPlayers, 5L, 5L);
-        projectileTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickProjectiles, 1L, 1L);
+        projectileTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickProjectiles, 2L, 2L);
         Bukkit.getPluginManager().registerEvents(this, plugin);
     }
 
@@ -46,6 +66,7 @@ final class Effects implements Listener {
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (Boolean.TRUE.equals(appliedGlow.remove(p.getUniqueId()))) p.setGlowing(false);
         }
+        appliedGlow.clear();
         projectileTrails.clear();
     }
 
@@ -66,7 +87,10 @@ final class Effects implements Listener {
     private Particle particle(String raw, Particle fallback) {
         if (raw == null) return fallback;
         try {
-            return Particle.valueOf(raw.trim().toUpperCase(java.util.Locale.ROOT));
+            Particle parsed = Particle.valueOf(raw.trim().toUpperCase(java.util.Locale.ROOT));
+            // El overload usado abajo solo admite partículas sin payload (Void). Evita
+            // IllegalArgumentException repetidas por DUST, ITEM, BLOCK, etc.
+            return parsed.getDataType() == Void.class ? parsed : fallback;
         } catch (IllegalArgumentException ex) {
             return fallback;
         }
@@ -75,7 +99,7 @@ final class Effects implements Listener {
     private void tickPlayers() {
         if (plugin.cosmetics() == null || !plugin.getConfig().getBoolean("effects.particles.enabled", true)) return;
         boolean animations = plugin.getConfig().getBoolean("effects.animations.enabled", true);
-        int cap = Math.max(1, Math.min(32, plugin.getConfig().getInt("effects.animations.particles-per-player", 14)));
+        int cap = Math.max(1, Math.min(24, plugin.getConfig().getInt("effects.animations.particles-per-player", 14)));
         long phase = ++animationTick;
         for (Player p : Bukkit.getOnlinePlayers()) {
             Cosmetics.Item item = plugin.cosmetics().equipped(plugin.store().of(p), CType.PARTICLE);
@@ -178,15 +202,22 @@ final class Effects implements Listener {
         world.spawnParticle(particle, origin.clone().add(x, y, z), 1, 0, 0, 0, 0);
     }
 
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerQuit(org.bukkit.event.player.PlayerQuitEvent event) {
+        // El estado visual del jugador desaparece con la entidad; no retener UUIDs offline.
+        appliedGlow.remove(event.getPlayer().getUniqueId());
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onProjectileLaunch(ProjectileLaunchEvent event) {
+        if (!plugin.getConfig().getBoolean("effects.particles.enabled", true)) return;
         Projectile projectile = event.getEntity();
         if (!(projectile instanceof AbstractArrow arrow)) return;
         if (!(arrow.getShooter() instanceof Player shooter)) return;
         if (plugin.cosmetics() == null) return;
         Cosmetics.Item item = plugin.cosmetics().equipped(plugin.store().of(shooter), CType.ARROWTRAIL);
         if (item == null) return;
-        int cap = Math.max(1, plugin.getConfig().getInt("effects.arrow-trails.max-tracked-projectiles", 512));
+        int cap = Math.max(1, Math.min(512, plugin.getConfig().getInt("effects.arrow-trails.max-tracked-projectiles", 512)));
         if (projectileTrails.size() >= cap) return;
         projectileTrails.put(arrow.getUniqueId(), new Trail(arrow, item.value()));
     }
@@ -194,7 +225,7 @@ final class Effects implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onProjectileHit(ProjectileHitEvent event) {
         Trail trail = projectileTrails.remove(event.getEntity().getUniqueId());
-        if (trail == null) return;
+        if (trail == null || !plugin.getConfig().getBoolean("effects.particles.enabled", true)) return;
         Location at = event.getEntity().getLocation();
         if (at.getWorld() == null) return;
         if (trail.particle().startsWith("anim:")) {
@@ -208,6 +239,10 @@ final class Effects implements Listener {
 
     private void tickProjectiles() {
         if (projectileTrails.isEmpty()) return;
+        if (!plugin.getConfig().getBoolean("effects.particles.enabled", true)) {
+            projectileTrails.clear();
+            return;
+        }
         boolean animations = plugin.getConfig().getBoolean("effects.animations.enabled", true);
         long phase = animationTick;
         projectileTrails.forEach((id, trail) -> {

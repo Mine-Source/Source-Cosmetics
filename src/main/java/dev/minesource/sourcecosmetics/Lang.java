@@ -34,7 +34,7 @@ final class Lang {
         for (String c : BUNDLED) {
             if (!new File(plugin.getDataFolder(), "lang/" + c + ".yml").exists()) plugin.saveResource("lang/" + c + ".yml", false);
         }
-        code = plugin.getConfig().getString("language", "es").toLowerCase(Locale.ROOT).trim();
+        code = java.util.Objects.toString(plugin.getConfig().getString("language", "es"), "es").toLowerCase(Locale.ROOT).trim();
         File f = new File(plugin.getDataFolder(), "lang/" + code + ".yml");
         if (!f.isFile()) {
             plugin.getLogger().warning("language: '" + code + "' no existe en lang/. Se usa 'es'.");

@@ -60,7 +60,7 @@ public final class SourceCosmetics extends JavaPlugin {
             try {
                 expansion = new CosmeticsExpansion(this);
                 expansion.register();
-            } catch (Throwable ex) {
+            } catch (RuntimeException | LinkageError ex) {
                 getLogger().warning("No se pudo registrar la expansión de PlaceholderAPI: " + ex);
             }
         }
@@ -87,7 +87,7 @@ public final class SourceCosmetics extends JavaPlugin {
         if (expansion != null) {
             try {
                 expansion.unregister();
-            } catch (Throwable ignored) {
+            } catch (RuntimeException | LinkageError ignored) {
                 // ya estaba desregistrada
             }
         }
@@ -122,6 +122,7 @@ public final class SourceCosmetics extends JavaPlugin {
     void reload() {
         reloadConfig();
         migrateLegacyChatFormats();
+        if (events != null) events.reload();
         lang.load();
         shop.load();
         quick.stop();

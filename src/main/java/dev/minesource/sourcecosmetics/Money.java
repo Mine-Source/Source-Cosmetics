@@ -32,7 +32,7 @@ final class Money {
     }
 
     private String configured() {
-        return plugin.getConfig().getString("currency.type", "auto").toLowerCase(Locale.ROOT);
+        return java.util.Objects.toString(plugin.getConfig().getString("currency.type", "auto"), "auto").toLowerCase(Locale.ROOT);
     }
 
     private boolean vaultReady() {
@@ -47,7 +47,7 @@ final class Money {
             deposit = eco.getMethod("depositPlayer", OfflinePlayer.class, double.class);
             vault = rsp.getProvider();
             return true;
-        } catch (Throwable ex) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
             return false;
         }
     }
@@ -62,11 +62,11 @@ final class Money {
     }
 
     private String balancePlaceholder() {
-        return plugin.getConfig().getString("currency.command.balance-placeholder", "");
+        return java.util.Objects.toString(plugin.getConfig().getString("currency.command.balance-placeholder", ""), "");
     }
 
     private String withdrawCommand() {
-        return plugin.getConfig().getString("currency.command.withdraw", "");
+        return java.util.Objects.toString(plugin.getConfig().getString("currency.command.withdraw", ""), "");
     }
 
     /** Nombre legible del origen del saldo (para /scosmetics info y check). */
@@ -89,6 +89,10 @@ final class Money {
             if (w.isBlank() || !w.contains("%player%") || !w.contains("%amount%")) {
                 return "currency.command.withdraw debe contener %player% y %amount%.";
             }
+            String refund = java.util.Objects.toString(plugin.getConfig().getString("currency.command.deposit", ""), "");
+            if (!refund.isBlank() && (!refund.contains("%player%") || !refund.contains("%amount%"))) {
+                return "currency.command.deposit, si se configura, debe contener %player% y %amount%.";
+            }
         }
         return null;
     }
@@ -99,7 +103,7 @@ final class Money {
                 if (vaultReady()) {
                     try {
                         return safeAmount((Number) balance.invoke(vault, p));
-                    } catch (Throwable ignored) {
+                    } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
                         return 0;
                     }
                 }
@@ -151,7 +155,7 @@ final class Money {
                     if (!(Boolean) has.invoke(vault, p, (double) amount)) return false;
                     Object res = withdraw.invoke(vault, p, (double) amount);
                     return (Boolean) res.getClass().getMethod("transactionSuccess").invoke(res);
-                } catch (Throwable ex) {
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
                     plugin.getLogger().warning("Vault falló al cobrar: " + ex);
                     return false;
                 }
@@ -162,9 +166,26 @@ final class Money {
                 String cmd = withdrawCommand().replace("%player%", p.getName()).replace("%amount%", String.valueOf(amount));
                 if (cmd.startsWith("/")) cmd = cmd.substring(1);
                 Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
-                // Poka-Yoke: se comprueba que el saldo bajó de verdad antes de entregar el cosmético.
-                if (commandBalance(p) > before - amount) {
-                    plugin.getLogger().warning("El comando de cobro no restó el saldo (" + cmd + "). Revisa currency.command.withdraw.");
+                // El cambio debe ser exacto. Una retirada parcial o excesiva nunca debe
+                // convertirse en una compra válida.
+                long after = commandBalance(p);
+                long expected = before - amount;
+                if (after != expected) {
+                    if (after < before) {
+                        String refund = plugin.getConfig().getString("currency.command.deposit", "");
+                        if (!refund.isBlank()) {
+                            long charged = before - after;
+                            String refundCommand = refund.replace("%player%", p.getName()).replace("%amount%", String.valueOf(charged));
+                            Bukkit.dispatchCommand(Bukkit.getConsoleSender(),
+                                    refundCommand.startsWith("/") ? refundCommand.substring(1) : refundCommand);
+                            if (commandBalance(p) != before) {
+                                plugin.getLogger().severe("No se pudo verificar el reembolso de una compra fallida para " + p.getName() + ".");
+                            }
+                        } else {
+                            plugin.getLogger().severe("El comando de cobro modificó el saldo de forma distinta a la esperada y no hay currency.command.deposit para revertirlo. Jugador: " + p.getName());
+                        }
+                    }
+                    plugin.getLogger().warning("Compra cancelada: el saldo no cambió exactamente en la cantidad solicitada. Revisa currency.command.withdraw.");
                     return false;
                 }
                 return true;
@@ -189,12 +210,12 @@ final class Money {
                 if (!vaultReady()) return;
                 try {
                     deposit.invoke(vault, p, (double) amount);
-                } catch (Throwable ex) {
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
                     plugin.getLogger().warning("Vault falló al ingresar: " + ex);
                 }
             }
             case COMMAND -> {
-                String cmd = plugin.getConfig().getString("currency.command.deposit", "");
+                String cmd = java.util.Objects.toString(plugin.getConfig().getString("currency.command.deposit", ""), "");
                 if (cmd.isBlank()) return;
                 cmd = cmd.replace("%player%", p.getName()).replace("%amount%", String.valueOf(amount));
                 Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd.startsWith("/") ? cmd.substring(1) : cmd);
@@ -210,6 +231,6 @@ final class Money {
     }
 
     String fmt(long amount) {
-        return amount + " " + plugin.getConfig().getString("currency.symbol", "⛁");
+        return amount + " " + java.util.Objects.toString(plugin.getConfig().getString("currency.symbol", "⛁"), "⛁");
     }
 }

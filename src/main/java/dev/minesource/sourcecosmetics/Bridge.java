@@ -30,7 +30,20 @@ final class Bridge {
 
     private final SourceCosmetics plugin;
     private final Map<UUID, String> last = new ConcurrentHashMap<>();
-    private volatile boolean applied;
+    private final Map<UUID, NameState> nameStates = new ConcurrentHashMap<>();
+
+    private static final class NameState {
+        final Component originalDisplay;
+        final Component originalTab;
+        Component lastDisplay;
+        Component lastTab;
+        boolean displayApplied;
+        boolean tabApplied;
+        NameState(Player player) {
+            originalDisplay = player.displayName();
+            originalTab = player.playerListName();
+        }
+    }
 
     Bridge(SourceCosmetics plugin) {
         this.plugin = plugin;
@@ -43,7 +56,7 @@ final class Bridge {
 
     /** integration.<key>: on = sí · off = no · auto = solo si SourceChat no está instalado. */
     boolean own(String key) {
-        String v = plugin.getConfig().getString("integration." + key, "auto").toLowerCase(Locale.ROOT).trim();
+        String v = java.util.Objects.toString(plugin.getConfig().getString("integration." + key, "auto"), "auto").toLowerCase(Locale.ROOT).trim();
         if (v.equals("on") || v.equals("true") || v.equals("si") || v.equals("sí")) return true;
         if (v.equals("off") || v.equals("false") || v.equals("no")) return false;
         return !sourceChat();
@@ -79,21 +92,17 @@ final class Bridge {
     void clear(Player p) {
         for (CType t : CType.values()) p.removeMetadata(KEY + t.id, plugin);
         last.remove(p.getUniqueId());
+        restoreNames(p);
     }
 
     /** Al apagar o recargar el plugin: quita los metadatos y deja los nombres como estaban. */
     void clearAll() {
         for (Player p : Bukkit.getOnlinePlayers()) {
             clear(p);
-            if (applied) {
-                p.displayName(null);
-                p.playerListName(null);
-            }
             // SourceChat mantiene una caché segura para AsyncChatEvent: hay que invalidarla
             // cuando SourceCosmetics se desactiva y retira sus metadatos.
             if (sourceChat()) run("sourcechat refresh %player%", p);
         }
-        applied = false;
     }
 
     // ------------------------------------------------------------ nombre y tab propios
@@ -109,21 +118,52 @@ final class Bridge {
         Cosmetics cos = plugin.cosmetics();
         if (cos == null) return;
         try {
-            if (own("display-name")) {
-                p.displayName(name(p, d));
-                applied = true;
+            boolean display = own("display-name");
+            boolean tab = own("tab");
+            NameState state = nameStates.get(p.getUniqueId());
+            if (display || tab) {
+                if (state == null) {
+                    state = new NameState(p);
+                    nameStates.put(p.getUniqueId(), state);
+                }
             }
-            if (own("tab")) {
-                String fmt = plugin.getConfig().getString("integration.tab-format", "<prefix><name> <tag>");
-                p.playerListName(Text.MM.deserialize(fmt, TagResolver.resolver(
+            if (display) {
+                Component value = name(p, d);
+                p.displayName(value);
+                state.lastDisplay = value;
+                state.displayApplied = true;
+            } else if (state != null && state.displayApplied) {
+                if (java.util.Objects.equals(p.displayName(), state.lastDisplay)) p.displayName(state.originalDisplay);
+                state.displayApplied = false;
+            }
+            if (tab) {
+                String fmt = java.util.Objects.toString(plugin.getConfig().getString("integration.tab-format", "<prefix><name> <tag>"), "<prefix><name> <tag>");
+                Component value = Text.MM.deserialize(fmt, TagResolver.resolver(
                         Placeholder.component("prefix", cos.slot(d, CType.PREFIX)),
                         Placeholder.component("tag", cos.slot(d, CType.TAG)),
                         Placeholder.component("name", name(p, d)),
-                        Placeholder.unparsed("player", p.getName()))));
-                applied = true;
+                        Placeholder.unparsed("player", p.getName())));
+                p.playerListName(value);
+                state.lastTab = value;
+                state.tabApplied = true;
+            } else if (state != null && state.tabApplied) {
+                if (java.util.Objects.equals(p.playerListName(), state.lastTab)) p.playerListName(state.originalTab);
+                state.tabApplied = false;
             }
+            if (state != null && !state.displayApplied && !state.tabApplied) nameStates.remove(p.getUniqueId(), state);
         } catch (RuntimeException ex) {
             plugin.getLogger().warning("No se pudo aplicar el nombre/tab de " + p.getName() + ": " + ex.getMessage());
+        }
+    }
+
+    private void restoreNames(Player p) {
+        NameState state = nameStates.remove(p.getUniqueId());
+        if (state == null) return;
+        if (state.displayApplied && java.util.Objects.equals(p.displayName(), state.lastDisplay)) {
+            p.displayName(state.originalDisplay);
+        }
+        if (state.tabApplied && java.util.Objects.equals(p.playerListName(), state.lastTab)) {
+            p.playerListName(state.originalTab);
         }
     }
 
@@ -131,7 +171,7 @@ final class Bridge {
 
     private void notifyChange(Player p) {
         var cfg = plugin.getConfig();
-        String mode = cfg.getString("integration.sourcechat-refresh", "auto").toLowerCase(Locale.ROOT).trim();
+        String mode = java.util.Objects.toString(cfg.getString("integration.sourcechat-refresh", "auto"), "auto").toLowerCase(Locale.ROOT).trim();
         boolean refresh = mode.equals("on") || (mode.equals("auto") && sourceChat());
         if (refresh) run("sourcechat refresh %player%", p);
         List<String> extra = cfg.getStringList("integration.on-change-commands");

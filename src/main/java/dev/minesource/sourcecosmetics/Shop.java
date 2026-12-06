@@ -93,11 +93,18 @@ final class Shop {
         String custom = cfg.getString(menu + ".title", "");
         Component t = custom == null || custom.isBlank() ? title : Text.MM.deserialize(custom);
         int configuredRows = cfg.getInt(menu + ".rows", defRows);
-        if (menu.equals("shop")) configuredRows = Math.max(6, configuredRows);
+        // Estos diseños usan posiciones fijas en la última fila. Nunca permitir que
+        // una configuración aparentemente válida oculte navegación/confirmación.
+        if (menu.equals("shop") || menu.equals("category")) configuredRows = 6;
+        else if (menu.equals("confirm")) configuredRows = 3;
         Gui g = new Gui(p, t, configuredRows, renderer)
                 .background(mat(menu + ".background", Material.BLACK_STAINED_GLASS_PANE))
                 .border(mat(menu + ".border", Material.PURPLE_STAINED_GLASS_PANE));
         return g;
+    }
+
+    void clearPlayer(java.util.UUID playerId) {
+        collections.clearPlayer(playerId);
     }
 
     private Lang l() {
@@ -180,8 +187,13 @@ final class Shop {
             Store.PData d = plugin.store().of(p);
             List<Cosmetics.Item> list = c.list(type, true).stream().filter(it -> c.visibleTo(p, it)).toList();
             int[] area = slots(cfg.getString("category.items-slots", CATEGORY_AREA), slots(CATEGORY_AREA, new int[0]));
+            // Slots reservados para controles nunca deben convertirse en slots de cosméticos.
+            area = java.util.Arrays.stream(area).filter(s -> s != 45 && s != 48 && s != 49 && s != 50 && s != 53).toArray();
             boolean prefixToggle = type == CType.PREFIX;
-            if (prefixToggle && area.length < 2) area = slots(CATEGORY_AREA, new int[0]);
+            if (area.length == 0 || (prefixToggle && area.length < 2)) {
+                area = java.util.Arrays.stream(slots(CATEGORY_AREA, new int[0]))
+                        .filter(s -> s != 45 && s != 48 && s != 49 && s != 50 && s != 53).toArray();
+            }
             int offset = prefixToggle ? 1 : 0;
             if (prefixToggle && area.length > 0) {
                 gg.set(area[0], Items.of(d.showPrefix ? Material.NAME_TAG : Material.BARRIER,
@@ -193,7 +205,14 @@ final class Shop {
                     openCategory(p, CType.PREFIX, pgForPrefix(page));
                 });
             }
-            int per = Math.max(0, area.length - offset);
+            int per = area.length - offset;
+            if (per <= 0) {
+                // Última barrera ante una configuración dañada: usar el área segura por defecto.
+                area = java.util.Arrays.stream(slots(CATEGORY_AREA, new int[0]))
+                        .filter(s -> s != 45 && s != 48 && s != 49 && s != 50 && s != 53).toArray();
+                offset = prefixToggle ? 1 : 0;
+                per = Math.max(1, area.length - offset);
+            }
             int pages = Math.max(1, (list.size() + per - 1) / per);
             int pg = Math.min(Math.max(0, page), pages - 1);
             for (int i = 0; i < per; i++) {
@@ -263,7 +282,11 @@ final class Shop {
             l().send(p, "cos-unequipped");
             g.render();
         } else if (c.owns(p, d, it)) {
-            c.equip(p, it);
+            if (!c.equip(p, it)) {
+                l().send(p, "cos-disabled");
+                g.render();
+                return;
+            }
             sound(p, "equip");
             l().send(p, "cos-equipped", Placeholder.component("item", c.render(it, p.getName())));
             g.render();
@@ -299,6 +322,11 @@ final class Shop {
         Cosmetics c = plugin.cosmetics();
         if (c == null) {
             l().send(p, "module-disabled");
+            return;
+        }
+        it = c.get(it.type(), it.id());
+        if (it == null || !it.enabled()) {
+            l().send(p, "cos-disabled");
             return;
         }
         Component shown = c.render(it, p.getName());

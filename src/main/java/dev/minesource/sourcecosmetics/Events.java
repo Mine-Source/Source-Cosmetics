@@ -30,9 +30,21 @@ final class Events implements Listener {
 
     private final SourceCosmetics plugin;
     private final Map<UUID, CType> prompts = new ConcurrentHashMap<>();
+    // Snapshot de configuración: AsyncChatEvent puede ejecutarse fuera del hilo principal.
+    private volatile boolean ownChatColor;
+    private volatile boolean ownChatFormat;
+    private volatile String chatFormat;
 
     Events(SourceCosmetics plugin) {
         this.plugin = plugin;
+        reload();
+    }
+
+    void reload() {
+        ownChatColor = plugin.bridge().own("chat-color");
+        ownChatFormat = plugin.bridge().own("chat-format");
+        chatFormat = java.util.Objects.toString(plugin.getConfig().getString("integration.chat-format-text",
+                "<prefix><name> <tag><dark_gray> › <white><message>"), "<prefix><name> <tag><dark_gray> › <white><message>");
     }
 
     /** Pide al admin que escriba una lista en el chat (configuración rápida). */
@@ -93,6 +105,7 @@ final class Events implements Listener {
         Player p = e.getPlayer();
         plugin.store().of(p).testing.clear();
         prompts.remove(p.getUniqueId());
+        plugin.shop().clearPlayer(p.getUniqueId());
         plugin.bridge().clear(p);
     }
 
@@ -124,14 +137,13 @@ final class Events implements Listener {
         Cosmetics cos = plugin.cosmetics();
         if (cos == null) return;
         // Si SourceChat está a cargo del chat, SourceCosmetics solo publica metadatos.
-        boolean ownChatColor = plugin.bridge().own("chat-color");
-        boolean ownChatFormat = plugin.bridge().own("chat-format");
-        if (!ownChatColor && !ownChatFormat) return;
+        boolean color = ownChatColor;
+        boolean format = ownChatFormat;
+        if (!color && !format) return;
 
-        // AsyncChatEvent está diseñado para procesarse de forma asíncrona. El trabajo aquí
-        // solo consulta snapshots concurrentes del catálogo/perfil y modifica el propio evento;
-        // no necesita Bukkit world/inventory APIs ni bloquear un hilo esperando al tick principal.
-        handleOwnChat(e, ownChatColor, ownChatFormat);
+        // AsyncChatEvent se procesa de forma asíncrona. Solo se leen snapshots concurrentes
+        // y campos volatile; nunca se consulta la configuración mutable de Bukkit desde aquí.
+        handleOwnChat(e, color, format);
     }
 
     private void handleOwnChat(AsyncChatEvent e, boolean ownChatColor, boolean ownChatFormat) {
@@ -147,7 +159,7 @@ final class Events implements Listener {
             if (ownChatFormat) {
                 final Component prefix = cos.slot(d, CType.PREFIX);
                 final Component tag = cos.slot(d, CType.TAG);
-                final String fmt = plugin.getConfig().getString("integration.chat-format-text", "<prefix><name> <tag><dark_gray> › <white><message>");
+                final String fmt = chatFormat;
                 e.renderer(ChatRenderer.viewerUnaware((source, name, message) -> Text.MM.deserialize(fmt, TagResolver.resolver(
                         Placeholder.component("prefix", prefix),
                         Placeholder.component("tag", tag),

@@ -45,6 +45,7 @@ final class Doctor {
         currency();
         integration();
         config();
+        effects();
         menus();
         sender.sendMessage(plugin.lang().fmt("check-summary", Placeholder.unparsed("ok", String.valueOf(ok)),
                 Placeholder.unparsed("warn", String.valueOf(warn)), Placeholder.unparsed("bad", String.valueOf(bad))));
@@ -72,6 +73,16 @@ final class Doctor {
                     line("bad", t("cosmetics/" + ty.id + ".yml · '" + it.id() + "' tiene un formato inválido o etiquetas no permitidas (solo colores, negrita, degradados, arcoíris). Corrige su 'value'.",
                             "cosmetics/" + ty.id + ".yml · '" + it.id() + "' has an invalid format or disallowed tags (only colors, bold, gradients, rainbow). Fix its 'value'."));
                 }
+                if (ty == CType.PARTICLE || ty == CType.ARROWTRAIL) {
+                    String effect = it.value();
+                    if (effect.startsWith("anim:") && !Effects.validAnimation(effect)) {
+                        line("bad", t("'" + it.id() + "' usa una animación desconocida: " + effect + ".",
+                                "'" + it.id() + "' uses an unknown animation: " + effect + "."));
+                    } else if (!effect.startsWith("anim:") && !Effects.validParticle(effect)) {
+                        line("warn", t("'" + it.id() + "' usa una partícula incompatible: " + effect + ". Se aplicará el efecto seguro predeterminado.",
+                                "'" + it.id() + "' uses an unsupported particle: " + effect + ". The safe fallback will be used."));
+                    }
+                }
                 if ((ty == CType.JOINMSG || ty == CType.QUITMSG) && !it.value().contains("<player>")) {
                     line("warn", t("'" + it.id() + "' (" + ty.id + ") no incluye <player>: no se verá quién entra o sale.",
                             "'" + it.id() + "' (" + ty.id + ") has no <player>: nobody will see who joined or left."));
@@ -90,6 +101,10 @@ final class Doctor {
         if (plugin.money().mode() == Money.Mode.INTERNAL) {
             line("warn", t("Usas monedas internas: dalas con /scosmetics coins give <jugador> <cantidad> o instala Vault + un plugin de economía.",
                     "You use internal coins: give them with /scosmetics coins give <player> <amount> or install Vault + an economy plugin."));
+        } else if (plugin.money().mode() == Money.Mode.COMMAND
+                && java.util.Objects.toString(plugin.getConfig().getString("currency.command.deposit", ""), "").isBlank()) {
+            line("warn", t("Moneda por comandos sin currency.command.deposit: si el comando de cobro retira una cantidad incorrecta, no habrá reembolso automático.",
+                    "Command currency has no currency.command.deposit: if the withdrawal command deducts the wrong amount, automatic refund is unavailable."));
         }
     }
 
@@ -104,7 +119,7 @@ final class Doctor {
                 : t("Modo independiente (sin SourceChat): se aplican color de nombre, tab y mensajes; para el chat usa tu plugin de chat con PlaceholderAPI o activa integration.chat-format.",
                 "Standalone mode (no SourceChat): name color, tab and messages are applied; for chat use your chat plugin with PlaceholderAPI or enable integration.chat-format."));
         for (String k : new String[]{"display-name", "tab", "join-quit", "chat-color", "chat-format", "sourcechat-refresh"}) {
-            String v = plugin.getConfig().getString("integration." + k, "auto").toLowerCase(Locale.ROOT).trim();
+            String v = java.util.Objects.toString(plugin.getConfig().getString("integration." + k, "auto"), "auto").toLowerCase(Locale.ROOT).trim();
             if (!MODES.contains(v)) {
                 line("bad", "integration." + k + t(" vale '" + v + "'. Usa auto, on u off.", " is '" + v + "'. Use auto, on or off."));
             }
@@ -121,17 +136,44 @@ final class Doctor {
     }
 
     private void config() {
-        String aud = plugin.getConfig().getString("titles.audience", "self");
+        String aud = java.util.Objects.toString(plugin.getConfig().getString("titles.audience", "self"), "self");
         if (!aud.equalsIgnoreCase("self") && !aud.equalsIgnoreCase("all")) {
             line("bad", t("titles.audience vale '" + aud + "'. Usa self o all.", "titles.audience is '" + aud + "'. Use self or all."));
         }
-        String lang = plugin.getConfig().getString("language", "es");
+        String currency = java.util.Objects.toString(plugin.getConfig().getString("currency.type", "auto"), "auto").toLowerCase(Locale.ROOT);
+        if (!Set.of("auto", "vault", "internal", "command").contains(currency)) {
+            line("bad", t("currency.type inválido: " + currency + ". Usa auto, vault, internal o command.",
+                    "Invalid currency.type: " + currency + ". Use auto, vault, internal or command."));
+        }
+        String identity = java.util.Objects.toString(plugin.getConfig().getString("identity.mode", "auto"), "auto").toLowerCase(Locale.ROOT);
+        if (!Set.of("auto", "uuid", "name").contains(identity)) {
+            line("bad", t("identity.mode inválido: " + identity + ". Usa auto, uuid o name.",
+                    "Invalid identity.mode: " + identity + ". Use auto, uuid or name."));
+        } else if (!identity.equals("auto")) {
+            line("warn", t("identity.mode se fija al iniciar; reinicia el servidor después de cambiarlo.",
+                    "identity.mode is fixed at startup; restart the server after changing it."));
+        }
+        long scan = plugin.getConfig().getLong("quick.auto-scan-seconds", 30);
+        if (scan < 0 || scan > 86_400) line("warn", t("quick.auto-scan-seconds se limita a 0–86400 segundos.",
+                "quick.auto-scan-seconds is clamped to 0–86400 seconds."));
+        String lang = java.util.Objects.toString(plugin.getConfig().getString("language", "es"), "es");
         if (!new java.io.File(plugin.getDataFolder(), "lang/" + lang.toLowerCase(Locale.ROOT) + ".yml").isFile()) {
             line("bad", t("language '" + lang + "' no existe en lang/.", "language '" + lang + "' does not exist in lang/."));
         }
         if (plugin.getConfig().getLong("quick.base-price", 250) < 0) {
             line("bad", t("quick.base-price no puede ser negativo.", "quick.base-price cannot be negative."));
         }
+    }
+
+    private void effects() {
+        int budget = plugin.getConfig().getInt("effects.animations.particles-per-player", 14);
+        int tracked = plugin.getConfig().getInt("effects.arrow-trails.max-tracked-projectiles", 512);
+        if (budget < 1 || budget > 24) line("warn", t("effects.animations.particles-per-player se limita a 1–24.",
+                "effects.animations.particles-per-player is clamped to 1–24."));
+        if (tracked < 1 || tracked > 512) line("warn", t("effects.arrow-trails.max-tracked-projectiles se limita a 1–512.",
+                "effects.arrow-trails.max-tracked-projectiles is clamped to 1–512."));
+        line("ok", t("Los efectos usan un planificador compartido y límites de partículas/proyectiles.",
+                "Effects use shared scheduling and particle/projectile limits."));
     }
 
     private void menus() {
@@ -141,9 +183,10 @@ final class Doctor {
         boolean allOk = true;
         for (String[] m : menus) {
             int rows = y.getInt(m[0] + ".rows", Integer.parseInt(m[1]));
-            if (rows < 1 || rows > 6) {
+            int minimum = m[0].equals("shop") || m[0].equals("category") ? 6 : 3;
+            if (rows < minimum || rows > 6) {
                 allOk = false;
-                line("bad", "menus.yml · " + m[0] + ".rows" + t(" debe estar entre 1 y 6.", " must be between 1 and 6."));
+                line("bad", "menus.yml · " + m[0] + ".rows" + t(" debe estar entre " + minimum + " y 6 para que no desaparezcan los controles.", " must be between " + minimum + " and 6 so controls remain visible."));
                 continue;
             }
             var sec = y.getConfigurationSection(m[0]);

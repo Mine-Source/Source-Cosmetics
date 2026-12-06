@@ -1,7 +1,7 @@
 name: SourceCosmetics
 version: '${project.version}'
 main: dev.minesource.sourcecosmetics.SourceCosmetics
-api-version: '1.21'
+api-version: '1.21.11'
 description: Sistema de colección de cosméticos, chat, partículas, estelas y efectos compatible con cualquier plugin de chat.
 authors: [Mine Source]
 softdepend: [PlaceholderAPI, Vault]

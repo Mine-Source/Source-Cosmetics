@@ -31,6 +31,9 @@ import java.util.Set;
  */
 final class QuickSetup {
 
+    private static final int MAX_ENTRIES_PER_FILE = 1_000;
+    private static final long MAX_FILE_BYTES = 1_048_576L;
+
     private final SourceCosmetics plugin;
     private BukkitTask task;
 
@@ -43,7 +46,7 @@ final class QuickSetup {
         dir.mkdirs();
         writeReadme(new File(dir, "LEEME-README.txt"));
         scan();
-        long every = plugin.getConfig().getLong("quick.auto-scan-seconds", 30);
+        long every = Math.max(0L, Math.min(86_400L, plugin.getConfig().getLong("quick.auto-scan-seconds", 30)));
         if (every > 0) task = Bukkit.getScheduler().runTaskTimer(plugin, this::scan, every * 20L, every * 20L);
     }
 
@@ -174,7 +177,7 @@ final class QuickSetup {
         Cosmetics c = plugin.cosmetics();
         if (c == null) return -1;
         List<Cosmetics.Item> built = build(plugin, type, lines, c.ids(type));
-        if (!built.isEmpty()) c.addAll(type, built);
+        if (!built.isEmpty() && !c.addAll(type, built)) return -1;
         return built.size();
     }
 
@@ -191,18 +194,36 @@ final class QuickSetup {
         if (files == null || plugin.cosmetics() == null) return result;
 
         for (File f : files) {
+            // Evita bloquear el hilo principal con archivos accidentales o maliciosamente enormes.
+            try {
+                if (Files.size(f.toPath()) > MAX_FILE_BYTES) {
+                    plugin.getLogger().warning("quick/" + f.getName() + " supera 1 MiB y se omitió. Divide el archivo en varios.");
+                    continue;
+                }
+            } catch (IOException ex) {
+                plugin.getLogger().warning("No se pudo inspeccionar quick/" + f.getName() + ": " + ex.getMessage());
+                continue;
+            }
             String name = f.getName();
             if (name.toUpperCase(Locale.ROOT).startsWith("LEEME")) continue;
             boolean yml = name.toLowerCase(Locale.ROOT).endsWith(".yml");
             String base = name.substring(0, name.lastIndexOf('.'));
             boolean any = false;
+            boolean safeToArchive = true;
             try {
                 if (yml) {
                     YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
                     for (String key : y.getKeys(false)) {
                         CType t = CType.parse(key);
                         if (t == null) continue;
-                        int n = apply(t, y.getStringList(key));
+                        List<String> entries = y.getStringList(key);
+                        if (entries.size() > MAX_ENTRIES_PER_FILE) {
+                            plugin.getLogger().warning("quick/" + name + " · " + key + " supera " + MAX_ENTRIES_PER_FILE
+                                    + " entradas y se omitió. Divide la lista en varios archivos.");
+                            safeToArchive = false;
+                            continue;
+                        }
+                        int n = apply(t, entries);
                         if (n >= 0) {
                             result.merge(t, n, Integer::sum);
                             any = true;
@@ -211,14 +232,20 @@ final class QuickSetup {
                 } else {
                     CType t = CType.parse(base.split("[-_ .]")[0]);
                     if (t != null) {
-                        int n = apply(t, Files.readAllLines(f.toPath(), StandardCharsets.UTF_8));
+                        List<String> entries = Files.readAllLines(f.toPath(), StandardCharsets.UTF_8);
+                        if (entries.size() > MAX_ENTRIES_PER_FILE) {
+                            plugin.getLogger().warning("quick/" + name + " supera " + MAX_ENTRIES_PER_FILE
+                                    + " líneas y se omitió. Divide el archivo.");
+                            continue;
+                        }
+                        int n = apply(t, entries);
                         if (n >= 0) {
                             result.merge(t, n, Integer::sum);
                             any = true;
                         }
                     }
                 }
-                if (any) archive(f, base, yml ? ".yml" : ".txt");
+                if (any && safeToArchive) archive(f, base, yml ? ".yml" : ".txt");
             } catch (IOException ex) {
                 plugin.getLogger().warning("No se pudo procesar quick/" + name + ": " + ex.getMessage());
             }
@@ -241,9 +268,10 @@ final class QuickSetup {
                 ES: Crea aquí un archivo .txt cuyo nombre sea el tipo (tags.txt, prefixes.txt, namecolor.txt,
                     chatcolor.txt, joinmsg.txt, quitmsg.txt, jointitle.txt) con UN nombre por línea.
                     SourceCosmetics lo convierte solo en cosméticos con colores, degradados, adornos y precios,
-                    y mueve el archivo a la carpeta "procesado".
+                    y mueve el archivo a la carpeta "procesado". Límite: 1 MiB y 1.000 entradas por archivo.
                 EN: Drop a .txt file here named after the type (see above) with ONE name per line.
                     SourceCosmetics turns it into cosmetics automatically and archives the file in "procesado".
+                    Limit: 1 MiB and 1,000 entries per file.
 
                 Formato de línea / Line format (todo opcional / all optional):
                     Nombre | precio | colores | rareza

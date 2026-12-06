@@ -115,6 +115,10 @@ final class AdminCommand implements TabExecutor {
             return;
         }
         String id = Styler.slug(a[2]);
+        if (id.isBlank() || plugin.cosmetics().get(t, id) != null) {
+            l().send(s, "cos-unknown");
+            return;
+        }
         String value = String.join(" ", Arrays.copyOfRange(a, 4, a.length));
         String sub = "";
         if (t == CType.JOINTITLE && value.contains(";")) {
@@ -124,6 +128,7 @@ final class AdminCommand implements TabExecutor {
         }
         try {
             Text.STRICT.deserialize(value, Placeholder.unparsed("player", "x"));
+            if (!sub.isEmpty()) Text.STRICT.deserialize(sub, Placeholder.unparsed("player", "x"));
         } catch (RuntimeException ex) {
             l().send(s, "cosa-invalid-format");
             return;
@@ -131,7 +136,10 @@ final class AdminCommand implements TabExecutor {
         long price = Long.parseLong(a[3]);
         Cosmetics.Item it = new Cosmetics.Item(t, id, a[2], value, sub, price, t.icon,
                 price >= 2000 ? "legendary" : price >= 1000 ? "epic" : price >= 500 ? "rare" : "common", "", true);
-        plugin.cosmetics().addAll(t, List.of(it));
+        if (!plugin.cosmetics().addAll(t, List.of(it))) {
+            l().send(s, "cosa-save-failed");
+            return;
+        }
         l().send(s, "cosa-added", Placeholder.unparsed("id", id), Placeholder.unparsed("type", t.id));
     }
 
