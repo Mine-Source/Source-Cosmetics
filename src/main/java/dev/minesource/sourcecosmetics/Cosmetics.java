@@ -207,6 +207,8 @@ final class Cosmetics {
 
     // ------------------------------------------------------------ propiedad y equipamiento
 
+    boolean visibleTo(Player p, Item it) { return it.permission().isEmpty() || p.hasPermission(it.permission()); }
+
     boolean owns(Player p, Store.PData d, Item it) {
         return it.price() <= 0
                 || (!it.permission().isEmpty() && p.hasPermission(it.permission()))
@@ -216,10 +218,14 @@ final class Cosmetics {
 
     Result buy(Player p, Item it) {
         Store.PData d = plugin.store().of(p);
-        if (!it.enabled()) return Result.DISABLED;
+        if (!it.enabled() || !visibleTo(p, it)) return Result.DISABLED;
         if (owns(p, d, it)) return Result.ALREADY;
+        long limit = plugin.getConfig().getLong("limits." + it.key(), 0L);
+        int circulation = plugin.store().circulation(it.key());
+        if (limit > 0 && circulation >= limit) return Result.DISABLED;
         if (!plugin.money().withdraw(p, it.price())) return Result.NOT_ENOUGH;
         d.owned.add(it.key());
+        d.serials.putIfAbsent(it.key(), circulation + 1);
         d.name = p.getName();
         plugin.store().touch();
         return Result.OK;
@@ -280,6 +286,7 @@ final class Cosmetics {
 
     /** El cosmético seguido de un espacio, o vacío. */
     Component slot(Store.PData d, CType t) {
+        if (t == CType.PREFIX && !d.showPrefix) return Component.empty();
         Component c = component(d, t);
         return c == null ? Component.empty() : c.append(Component.space());
     }
