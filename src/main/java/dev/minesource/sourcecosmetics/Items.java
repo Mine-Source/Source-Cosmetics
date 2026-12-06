@@ -67,7 +67,7 @@ final class Items {
             prof.setProperty(new ProfileProperty("textures", b64));
             sm.setPlayerProfile(prof);
             it.setItemMeta(sm);
-        } catch (Throwable ignored) {
+        } catch (RuntimeException | LinkageError ignored) {
             // API de perfiles no disponible: se queda la cabeza por defecto
         }
         return it;
