@@ -56,7 +56,7 @@ final class Bridge {
 
     /** integration.<key>: on = sí · off = no · auto = solo si SourceChat no está instalado. */
     boolean own(String key) {
-        String v = plugin.getConfig().getString("integration." + key, "auto").toLowerCase(Locale.ROOT).trim();
+        String v = java.util.Objects.toString(plugin.getConfig().getString("integration." + key, "auto"), "auto").toLowerCase(Locale.ROOT).trim();
         if (v.equals("on") || v.equals("true") || v.equals("si") || v.equals("sí")) return true;
         if (v.equals("off") || v.equals("false") || v.equals("no")) return false;
         return !sourceChat();
