@@ -55,6 +55,8 @@ final class Store {
     /** Evita que un flush antiguo sobrescriba cambios o el guardado final. */
     private final AtomicLong revision = new AtomicLong();
     private final Object writeLock = new Object();
+    private volatile Stats aggregate;
+    private record Stats(Map<String, Integer> circulation, Map<String, Integer> serials) {}
     private final boolean nameMode;
 
     Store(SourceCosmetics plugin) {
@@ -102,16 +104,30 @@ final class Store {
         return Map.copyOf(map);
     }
 
+    private Stats stats() {
+        Stats current = aggregate;
+        if (current != null) return current;
+        synchronized (this) {
+            current = aggregate;
+            if (current != null) return current;
+            Map<String, Integer> circulation = new java.util.HashMap<>();
+            Map<String, Integer> serials = new java.util.HashMap<>();
+            for (PData data : map.values()) {
+                for (String key : data.owned) circulation.merge(key, 1, Integer::sum);
+                data.serials.forEach((key, value) -> serials.merge(key, value, Math::max));
+            }
+            current = new Stats(Map.copyOf(circulation), Map.copyOf(serials));
+            aggregate = current;
+            return current;
+        }
+    }
+
     int circulation(String cosmeticKey) {
-        int count = 0;
-        for (PData data : map.values()) if (data.owned.contains(cosmeticKey)) count++;
-        return count;
+        return stats().circulation().getOrDefault(cosmeticKey, 0);
     }
 
     int serial(String cosmeticKey) {
-        int highest = 0;
-        for (PData data : map.values()) highest = Math.max(highest, data.serials.getOrDefault(cosmeticKey, 0));
-        return highest;
+        return stats().serials().getOrDefault(cosmeticKey, 0);
     }
 
     // ------------------------------------------------------------ persistencia
@@ -164,6 +180,7 @@ final class Store {
         // entre el último chequeo de revisión y el movimiento atómico.
         synchronized (writeLock) {
             revision.incrementAndGet();
+            aggregate = null;
             dirty.set(true);
         }
     }
