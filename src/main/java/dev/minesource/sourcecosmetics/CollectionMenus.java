@@ -144,8 +144,11 @@ final class CollectionMenus {
         List<Ranked> rows=new ArrayList<>();
         plugin.store().snapshot().forEach((uuid,data)->{
             int score=0;
-            if(filter.equals("all")) score=data.owned.size();
-            else for(String key:data.owned) if(key.startsWith(filter+":")) score++;
+            for(CType type:CType.values()) {
+                if(!filter.equals("all") && !filter.equals(type.id)) continue;
+                for(Cosmetics.Item item:plugin.cosmetics().list(type,true))
+                    if(data.owned.contains(item.key())) score++;
+            }
             rows.add(new Ranked(uuid,data.name==null?"Unknown":data.name,score));
         });
         rows.sort(Comparator.comparingInt(Ranked::score).reversed().thenComparing(Ranked::name,String.CASE_INSENSITIVE_ORDER));
