@@ -185,7 +185,9 @@ final class Store {
                     Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
                 }
             } catch (IOException ex) {
-                plugin.getLogger().warning("No se pudo guardar data.yml: " + ex.getMessage());
+                // Mantener el estado pendiente para que el siguiente flush periódico reintente.
+                if (version == revision.get()) dirty.set(true);
+                plugin.getLogger().warning("No se pudo guardar data.yml; se reintentará: " + ex.getMessage());
             }
         }
     }
