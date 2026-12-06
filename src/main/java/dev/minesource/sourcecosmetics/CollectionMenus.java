@@ -208,7 +208,7 @@ final class CollectionMenus {
                         l().fmt("scout-circulation",Placeholder.unparsed("count",String.valueOf(circulation)),
                                 Placeholder.unparsed("limit",limit==0?"∞":String.valueOf(limit))),
                         l().fmt("scout-serial",Placeholder.unparsed("serial",String.valueOf(serial)))));
-                int playerSerial=plugin.store().of(p).serials.getOrDefault(item.key(),0);
+                int playerSerial=plugin.store().of(p).owned.contains(item.key())?plugin.store().of(p).serials.getOrDefault(item.key(),0):0;
                 if(playerSerial>0) lore.add(l().fmt("scout-your-serial",Placeholder.unparsed("serial",String.valueOf(playerSerial))));
                 gg.set(10+i,Items.of(item.icon(),plugin.cosmetics().render(item,p.getName()),lore),cl->plugin.cosmetics().preview(p,item));
             }
@@ -233,7 +233,7 @@ final class CollectionMenus {
                 lore.add(rarity(it.rarity()));
                 lore.add(l().fmt("scout-circulation",Placeholder.unparsed("count",String.valueOf(circulation)),
                         Placeholder.unparsed("limit",String.valueOf(plugin.getConfig().getLong("limits."+it.key(),0L)==0?"∞":plugin.getConfig().getLong("limits."+it.key())))));
-                int playerSerial=plugin.store().of(p).serials.getOrDefault(it.key(),0);
+                int playerSerial=plugin.store().of(p).owned.contains(it.key())?plugin.store().of(p).serials.getOrDefault(it.key(),0):0;
                 if(playerSerial>0) lore.add(l().fmt("scout-your-serial",Placeholder.unparsed("serial",String.valueOf(playerSerial))));
                 lore.add(l().fmt("menu-cos-price",Placeholder.unparsed("price",plugin.money().fmt(it.price()))));
                 gg.set(10+i,Items.of(it.icon(),plugin.cosmetics().render(it,p.getName()),lore),cl->{
