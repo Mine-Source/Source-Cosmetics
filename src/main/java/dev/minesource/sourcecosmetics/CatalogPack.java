@@ -92,12 +92,21 @@ final class CatalogPack {
 
     private CatalogPack() {}
 
+    /** Nombres del paquete anterior, usados solo para migrar sin romper IDs ni compras. */
+    static List<String> legacyTagDefaults() {
+        List<String> out = new ArrayList<>();
+        for (String motif : MOTIFS) for (String form : TAG_FORMS) {
+            out.add("✦ " + motif + " " + form + " ✦ | 450 | " + colorFor(out.size()));
+        }
+        return List.copyOf(out);
+    }
+
     static List<String> defaults(CType type) {
         List<String> out = new ArrayList<>();
         switch (type) {
             case TAG -> {
-                for (String motif : MOTIFS) for (String form : TAG_FORMS) {
-                    out.add("✦ " + motif + " " + form + " ✦ | 450 | " + colorFor(out.size()));
+                for (int i = 1; i <= 300; i++) {
+                    out.add(String.format("#%03d | 450 | %s", i, colorFor(i)));
                 }
             }
             case NAMECOLOR, CHATCOLOR -> {

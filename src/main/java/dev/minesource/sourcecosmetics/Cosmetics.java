@@ -81,11 +81,43 @@ final class Cosmetics {
                 && !plugin.getConfig().getBoolean("catalog.polished-pack-installed", false);
         boolean installExpandedPack = plugin.getConfig().getBoolean("catalog.create-defaults", true)
                 && plugin.getConfig().getInt("catalog.pack-version", 0) < 2;
+        boolean migrateHashtagTags = plugin.getConfig().getBoolean("catalog.create-defaults", true)
+                && plugin.getConfig().getInt("catalog.pack-version", 0) < 3;
 
-        if (installPolishedPack || installExpandedPack) {
+        if (installPolishedPack || installExpandedPack || migrateHashtagTags) {
             int added = 0;
             for (CType t : CType.values()) {
                 Map<String, Item> existing = m.getOrDefault(t, Map.of());
+                if (t == CType.TAG && migrateHashtagTags && !existing.isEmpty()) {
+                    Map<String, Item> migrated = new LinkedHashMap<>(existing);
+                    // Migra los 300 tags del paquete anterior conservando sus IDs, compras y precios.
+                    List<Item> oldPack = QuickSetup.build(plugin, t, CatalogPack.legacyTagDefaults(), Set.of());
+                    List<Item> newPack = QuickSetup.build(plugin, t, CatalogPack.defaults(t), Set.of());
+                    for (int i = 0; i < Math.min(oldPack.size(), newPack.size()); i++) {
+                        Item oldDefault = oldPack.get(i);
+                        Item current = migrated.get(oldDefault.id());
+                        Item replacement = newPack.get(i);
+                        if (current != null && current.name().equals(oldDefault.name())
+                                && current.value().equals(oldDefault.value())) {
+                            migrated.put(current.id(), new Item(t, current.id(), replacement.name(), replacement.value(),
+                                    current.subtitle(), current.price(), current.icon(), current.rarity(),
+                                    current.permission(), current.enabled()));
+                        }
+                    }
+                    // Los tags base conservan su ID y pasan de VIP a #VIP, etc.
+                    for (Item replacement : QuickSetup.build(plugin, t, Styler.defaults(t), Set.of())) {
+                        Item current = migrated.get(replacement.id());
+                        if (current != null && replacement.name().startsWith("#")
+                                && current.name().equalsIgnoreCase(replacement.name().substring(1))) {
+                            migrated.put(current.id(), new Item(t, current.id(), replacement.name(), replacement.value(),
+                                    current.subtitle(), current.price(), current.icon(), current.rarity(),
+                                    current.permission(), current.enabled()));
+                        }
+                    }
+                    m.put(t, migrated);
+                    existing = migrated;
+                    write(t, migrated);
+                }
                 List<String> lines = new ArrayList<>();
                 // Solo instalaciones que nunca recibieron el paquete anterior necesitan esos defaults.
                 if (installPolishedPack) lines.addAll(Styler.defaults(t));
@@ -101,7 +133,7 @@ final class Cosmetics {
                 }
             }
             if (installPolishedPack) plugin.getConfig().set("catalog.polished-pack-installed", true);
-            if (installExpandedPack) plugin.getConfig().set("catalog.pack-version", 2);
+            if (installExpandedPack || migrateHashtagTags) plugin.getConfig().set("catalog.pack-version", 3);
             plugin.saveConfig();
             plugin.getLogger().info("Paquete de catálogo instalado: " + added + " cosméticos nuevos.");
         }
