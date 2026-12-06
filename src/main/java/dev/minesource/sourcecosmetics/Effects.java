@@ -10,6 +10,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
+import org.bukkit.event.entity.ProjectileHitEvent;
 
 import java.util.Map;
 import java.util.UUID;
@@ -27,7 +28,7 @@ final class Effects implements Listener {
 
     void start() {
         playerTask=Bukkit.getScheduler().runTaskTimer(plugin,this::tickPlayers,10L,10L);
-        projectileTask=Bukkit.getScheduler().runTaskTimer(plugin,this::tickProjectiles,2L,2L);
+        projectileTask=Bukkit.getScheduler().runTaskTimer(plugin,this::tickProjectiles,1L,1L);
         Bukkit.getPluginManager().registerEvents(this,plugin);
     }
 
@@ -82,17 +83,28 @@ final class Effects implements Listener {
         projectileTrails.put(projectile.getUniqueId(),item.value());
     }
 
+    @EventHandler(priority=EventPriority.MONITOR, ignoreCancelled=true)
+    public void onProjectileHit(ProjectileHitEvent event) {
+        Projectile projectile = event.getEntity();
+        String value = projectileTrails.remove(projectile.getUniqueId());
+        if (value == null || !projectile.isValid()) return;
+        Location at = projectile.getLocation();
+        at.getWorld().spawnParticle(particle(value, Particle.FLAME), at, 4, 0.04, 0.04, 0.04, 0);
+    }
+
     private void tickProjectiles() {
         if(projectileTrails.isEmpty())return;
         projectileTrails.forEach((id,value)->{
             Entity entity=Bukkit.getEntity(id);
-            if(!(entity instanceof Projectile projectile) || !projectile.isValid() || projectile.isDead() || projectile.isOnGround()) {
-                projectileTrails.remove(id,value);
+            if (!(entity instanceof Projectile projectile) || !projectile.isValid() || projectile.isDead()) {
+                projectileTrails.remove(id, value);
                 return;
             }
-            Particle particle=particle(value,Particle.FLAME);
-            Location at=projectile.getLocation();
-            at.getWorld().spawnParticle(particle,at,1,0,0,0,0);
+            Particle particle = particle(value, Particle.FLAME);
+            Location at = projectile.getLocation();
+            at.getWorld().spawnParticle(particle, at, 2, 0.015, 0.015, 0.015, 0);
+            // No descartar antes de emitir: las flechas rápidas pueden tocar suelo entre dos ticks.
+            if (projectile.isOnGround()) projectileTrails.remove(id, value);
         });
     }
 }

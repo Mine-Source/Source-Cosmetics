@@ -154,15 +154,7 @@ final class Shop {
             }
             gg.set(0, collections.profileHead(p), null);
             Store.PData profile = plugin.store().of(p);
-            gg.set(42, Items.of(profile.showPrefix ? Material.NAME_TAG : Material.BARRIER,
-                    l().fmt(profile.showPrefix ? "prefix-visible" : "prefix-hidden"),
-                    List.of(l().fmt("prefix-toggle-hint"))), cl -> {
-                profile.showPrefix = !profile.showPrefix;
-                plugin.store().touch();
-                plugin.bridge().refresh(p);
-                openShop(p);
-            });
-            gg.set(8, Items.of(Material.WRITABLE_BOOK, l().fmt("leaderboard-title"), List.of(l().fmt("leaderboard-open-hint"))), cl -> collections.openLeaderboard(p,0));
+            gg.set(8, collections.leaderboardItem(p), cl -> collections.cycleLeaderboard(p, cl));
             gg.set(45, Items.of(Material.ARMOR_STAND, l().fmt("wardrobe-title"), List.of(l().fmt("wardrobe-open-hint"))), cl -> collections.openWardrobe(p));
             gg.set(47, Items.of(Material.SPYGLASS, l().fmt("scout-title"), List.of(l().fmt("scout-open-hint"))), cl -> collections.openScout(p,0));
             gg.set(49, Items.of(Material.EMERALD, l().fmt("official-shop-title"), List.of(l().fmt("official-shop-hint"))), cl -> collections.openOfficialShop(p,0));
@@ -189,14 +181,26 @@ final class Shop {
             Store.PData d = plugin.store().of(p);
             List<Cosmetics.Item> list = c.list(type, true).stream().filter(it -> c.visibleTo(p, it)).toList();
             int[] area = slots(cfg.getString("category.items-slots", CATEGORY_AREA), slots(CATEGORY_AREA, new int[0]));
-            int per = Math.max(1, area.length);
+            boolean prefixToggle = type == CType.PREFIX;
+            int offset = prefixToggle ? 1 : 0;
+            if (prefixToggle && area.length > 0) {
+                gg.set(area[0], Items.of(d.showPrefix ? Material.NAME_TAG : Material.BARRIER,
+                        l().fmt(d.showPrefix ? "prefix-visible" : "prefix-hidden"),
+                        List.of(l().fmt("prefix-toggle-hint"), l().fmt("prefix-rank-style-hint"))), cl -> {
+                    d.showPrefix = !d.showPrefix;
+                    plugin.store().touch();
+                    plugin.bridge().refresh(p);
+                    openCategory(p, CType.PREFIX, pgForPrefix(page));
+                });
+            }
+            int per = Math.max(1, area.length - offset);
             int pages = Math.max(1, (list.size() + per - 1) / per);
             int pg = Math.min(Math.max(0, page), pages - 1);
-            for (int i = 0; i < per && i < area.length; i++) {
+            for (int i = 0; i < per; i++) {
                 int idx = pg * per + i;
                 if (idx >= list.size()) break;
                 Cosmetics.Item it = list.get(idx);
-                gg.set(area[i], icon(p, d, it), cl -> clickCosmetic(gg, p, type, pg, it, cl));
+                gg.set(area[i + offset], icon(p, d, it), cl -> clickCosmetic(gg, p, type, pg, it, cl));
             }
             gg.set(slot("category.back-slot", 45), Items.of(Material.ARROW, l().fmt("menu-back"), null), cl -> {
                 sound(p, "click");
@@ -220,6 +224,8 @@ final class Shop {
         });
         open(g, p);
     }
+
+    private int pgForPrefix(int page) { return Math.max(0, page); }
 
     private ItemStack icon(Player p, Store.PData d, Cosmetics.Item it) {
         Cosmetics c = plugin.cosmetics();
