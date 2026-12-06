@@ -29,7 +29,7 @@ Esta guía está escrita para personas que **nunca han configurado un plugin**. 
 
 ## 1. ¿Qué es y qué hace?
 
-Los jugadores gastan monedas en una **tienda** (`/cosmetics`) para cambiar cómo se ven en el servidor:
+Los jugadores gastan monedas en una **tienda** (`/cosmetics`) para personalizar su apariencia. El paquete inicial añade más de 120 cosméticos entre tags brillantes, colores, mensajes, partículas y estelas; los prefijos siguen siendo definidos por los rangos reales del servidor:
 
 | Tipo | Qué cambia |
 |---|---|
@@ -84,7 +84,7 @@ Además, al equipar algo SourceCosmetics puede **avisar a otros plugins** ejecut
 
 ---
 
-## 5. Los 7 tipos de cosméticos
+## 5. Los 10 tipos de cosméticos
 
 Cada tipo tiene su archivo en `plugins/SourceCosmetics/cosmetics/`:
 
@@ -355,9 +355,9 @@ items:
 
 Asigna `sourcecosmetics.rank.member` al grupo MEMBER con tu plugin de permisos. Los cosméticos sin permiso son visibles para todos.
 
-- El menú principal muestra la cabeza del jugador, progreso, rarezas, circulación total y saldo.
+- El menú principal muestra la cabeza del jugador, progreso, rarezas, circulación total y saldo. Los menús usan una identidad visual de degradados, iconografía y textos breves.
 - Leaderboard: ranking global y filtros por tipo; se reconstruye como máximo una vez por minuto para cada filtro.
-- Wardrobe: tres conjuntos en una ventana compacta de tres filas. Click izquierdo guarda el equipamiento actual y click derecho aplica el conjunto (solo cosméticos que el jugador todavía puede usar).
+- Wardrobe: tres conjuntos juntos en una ventana compacta de tres filas, con espacios reducidos y un icono distinto para cada conjunto. Click izquierdo guarda el equipamiento actual y click derecho aplica el conjunto (solo cosméticos que el jugador todavía puede usar).
 - En la categoría Prefijos, el primer espacio permite mostrar/ocultar el rango; los demás espacios contienen los estilos del rango.
 - Scarcity Scout: ordena el catálogo por unidades actualmente en circulación y muestra el último serial emitido y el serial del jugador.
 - Official Cosmetic Shop: catálogo unificado con vista previa, precio, rareza y circulación.

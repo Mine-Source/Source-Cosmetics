@@ -19,7 +19,10 @@ final class Styler {
             "#f43f5e:#f59e0b", "#8b5cf6:#22d3ee", "#22c55e:#06b6d4", "#f97316:#eab308",
             "#ec4899:#8b5cf6", "#3b82f6:#06b6d4", "#ef4444:#f97316", "#10b981:#84cc16",
             "#a855f7:#ec4899", "#0ea5e9:#6366f1", "#facc15:#f97316", "#14b8a6:#3b82f6",
-            "#e11d48:#7c3aed", "#84cc16:#22c55e", "#f472b6:#fb7185", "#38bdf8:#818cf8"
+            "#e11d48:#7c3aed", "#84cc16:#22c55e", "#f472b6:#fb7185", "#38bdf8:#818cf8",
+            "#ff6b6b:#ffd166", "#06d6a0:#118ab2", "#8338ec:#ff006e", "#3a86ff:#ffbe0b",
+            "#00f5d4:#00bbf9", "#fee440:#f15bb5", "#9b5de5:#00f5d4", "#fb5607:#ffbe0b",
+            "#c77dff:#ffafcc", "#80ffdb:#5390d9", "#ff4d6d:#c9184a", "#fca311:#e5e5e5"
     };
 
     private static final String[][] BRACKETS = {
@@ -40,7 +43,12 @@ final class Styler {
             Map.entry("naranja", "#ff8800"), Map.entry("amarillo", "#ffff55"), Map.entry("gris", "#aaaaaa"),
             Map.entry("gris_oscuro", "#555555"), Map.entry("blanco", "#ffffff"),
             Map.entry("orange", "#ff8800"), Map.entry("pink", "#ff55ff"), Map.entry("purple", "#aa00aa"),
-            Map.entry("cyan", "#00aaaa"), Map.entry("lime", "#84cc16"), Map.entry("brown", "#835432"));
+            Map.entry("cyan", "#00aaaa"), Map.entry("lime", "#84cc16"), Map.entry("brown", "#835432"),
+            Map.entry("light_blue", "#3ab3da"), Map.entry("light_gray", "#9d9d97"),
+            Map.entry("magenta", "#c74ebd"), Map.entry("dark_orange", "#c65b00"),
+            Map.entry("turquoise", "#40e0d0"), Map.entry("coral", "#ff7f50"),
+            Map.entry("lavender", "#b57edc"), Map.entry("mint", "#98ffcc"),
+            Map.entry("crimson", "#dc143c"), Map.entry("indigo", "#4b0082"), Map.entry("teal", "#008080"));
 
     private static final String[] DYE = {"WHITE", "ORANGE", "MAGENTA", "LIGHT_BLUE", "YELLOW", "LIME", "PINK", "GRAY",
             "LIGHT_GRAY", "CYAN", "PURPLE", "BLUE", "BROWN", "GREEN", "RED", "BLACK"};
@@ -175,19 +183,93 @@ final class Styler {
 
     static List<String> defaults(CType t) {
         return switch (t) {
-            case PREFIX -> List.of(); // Los prefijos deben ser los rangos reales del servidor; no generar rangos ficticios.
-            case TAG -> List.of("VIP|0|#ffaa00", "MVP", "Gamer", "Rey", "Reina", "OP", "Cool", "Noob");
-            case NAMECOLOR -> List.of("Verde|0|green", "Azul|300|blue", "Dorado|500|gold", "Rosa|300|pink",
-                    "Arcoíris|1500|rainbow", "Fuego|900|red>gold", "Océano|900|aqua>blue", "Aurora|1200");
-            case CHATCOLOR -> List.of("Blanco|0|white", "Celeste|300|aqua", "Lima|300|lime", "Atardecer|900|gold>red",
-                    "Arcoíris|1500|rainbow", "Galaxia|1200|purple>blue", "Menta|900|green>aqua");
-            case JOINMSG -> List.of("¡Ha llegado <player>!", "<player> has joined the party", "Cuidado, entró <player>",
-                    "Welcome back, <player>");
-            case QUITMSG -> List.of("<player> se fue a dormir", "<player> has left the game", "Hasta pronto, <player>");
-            case JOINTITLE -> List.of("Bienvenido;<player>", "Welcome;<player>", "¡Hola de nuevo!;Te extrañábamos");
-            case PARTICLE -> List.of("Spark|0|common", "Flame|300|rare", "Soul Fire|900|epic");
-            case ARROWTRAIL -> List.of("Flame Trail|500|rare", "Ender Trail|900|epic");
-            case GLOW -> List.of("White Outline|500|rare");
+            case PREFIX -> List.of(); // Los nombres de rango son propios del servidor; no se inventan.
+            case TAG -> List.of(
+                    "✦ VIP ✦ | 350 | #ffb703 > #fb5607 | rare", "✧ MVP ✧ | 500 | #f72585 > #7209b7 | epic",
+                    "⚡ PRO ⚡ | 450 | #00bbf9 > #4361ee | rare", "♛ REY ♛ | 900 | #ffd166 > #f77f00 | epic",
+                    "♕ REINA ♕ | 900 | #ffafcc > #c9184a | epic", "☄ LEYENDA ☄ | 1500 | #f72585 > #7209b7 | legendary",
+                    "✪ ÉLITE ✪ | 1200 | #80ffdb > #5390d9 | legendary", "☠ CAZADOR ☠ | 650 | #e63946 > #6a040f | rare",
+                    "❖ GAMER ❖ | 250 | #06d6a0 > #118ab2 | common", "☘ SUERTE ☘ | 300 | #80b918 > #2b9348 | common",
+                    "♨ FUEGO ♨ | 700 | #ff4d00 > #ffbe0b | rare", "❄ HIELO ❄ | 700 | #caf0f8 > #0077b6 | rare",
+                    "☾ NOCTURNO ☾ | 800 | #240046 > #7b2cbf | epic", "☀ SOLAR ☀ | 800 | #ffba08 > #faa307 | epic",
+                    "✿ FLORAL ✿ | 450 | #ff70a6 > #ff9770 | rare", "♬ MELODÍA ♬ | 500 | #9b5de5 > #f15bb5 | rare",
+                    "⚓ MARINO ⚓ | 500 | #00b4d8 > #0077b6 | rare", "☁ NUBE ☁ | 300 | #e0fbfc > #98c1d9 | common",
+                    "✧ AURORA ✧ | 1100 | #80ffdb > #9b5de5 | epic", "♢ GALAXIA ♢ | 1300 | #5a189a > #00b4d8 | legendary",
+                    "☄ COMETA ☄ | 950 | #ff006e > #3a86ff | epic", "✹ NEÓN ✹ | 1000 | #39ff14 > #00f5ff | epic",
+                    "⚔ GUERRERO ⚔ | 650 | #d00000 > #6a040f | rare", "♜ ESTRATEGA ♜ | 650 | #4361ee > #3a0ca3 | rare",
+                    "✦ DIAMANTE ✦ | 1400 | #caf0f8 > #48cae4 | legendary", "✧ ESMERALDA ✧ | 1000 | #2dc653 > #007f5f | epic",
+                    "♛ IMPERIAL ♛ | 1600 | #ffd60a > #9d0208 | legendary", "☯ ZEN ☯ | 500 | #b7e4c7 > #40916c | rare",
+                    "⚡ RAYO ⚡ | 700 | #fff200 > #ff6d00 | rare", "✪ TITÁN ✪ | 1800 | #adb5bd > #495057 | legendary",
+                    "❖ MÍSTICO ❖ | 1200 | #c77dff > #7b2cbf | epic", "♧ BOSQUE ♧ | 550 | #386641 > #a7c957 | rare",
+                    "♨ MAGMA ♨ | 900 | #ff4800 > #9d0208 | epic", "❄ GLACIAR ❄ | 900 | #ade8f4 > #48cae4 | epic",
+                    "✦ CRISTAL ✦ | 1000 | #e0aaff > #c8b6ff | epic", "☾ SOMBRA ☾ | 1100 | #343a40 > #6c757d | epic",
+                    "✧ PRISMA ✧ | 1500 | rainbow | legendary", "♬ DJ ♬ | 500 | #f15bb5 > #fee440 | rare",
+                    "☘ NATURA ☘ | 450 | #55a630 > #aacc00 | rare", "⚓ ABISMO ⚓ | 1200 | #03045e > #00b4d8 | epic",
+                    "✪ SUPERNOVA ✪ | 1800 | #ff006e > #ffbe0b | legendary", "❖ CYBER ❖ | 950 | #00f5d4 > #8338ec | epic",
+                    "♛ SOBERANO ♛ | 2000 | #ffd166 > #9d4edd | mythic", "✦ INMORTAL ✦ | 2200 | #f8f9fa > #7209b7 | mythic"
+            );
+            case NAMECOLOR -> List.of(
+                    "Rojo Carmesí | 250 | #dc143c", "Naranja Solar | 300 | #ff8800", "Amarillo Oro | 300 | #ffd700",
+                    "Verde Lima | 300 | #84cc16", "Verde Esmeralda | 350 | #2dc653", "Turquesa | 350 | #40e0d0",
+                    "Cian Eléctrico | 350 | #00ffff", "Azul Cielo | 300 | #38bdf8", "Azul Real | 350 | #4169e1",
+                    "Índigo | 400 | #4b0082", "Violeta | 350 | #8b5cf6", "Púrpura | 350 | #a855f7",
+                    "Rosa Neón | 400 | #ff00ff", "Rosa Pastel | 300 | #ffb6c1", "Coral | 350 | #ff7f50",
+                    "Lavanda | 350 | #b57edc", "Menta | 350 | #98ffcc", "Blanco Perla | 250 | #f9fffe",
+                    "Gris Plata | 250 | #c0c0c0", "Marrón Tierra | 250 | #835432",
+                    "Arcoíris | 1500 | rainbow | legendary", "Fuego | 1000 | #ff0000 > #ff8800 > #ffff00 | epic",
+                    "Océano | 1000 | #03045e > #0077b6 > #90e0ef | epic",
+                    "Aurora | 1200 | #80ffdb > #9b5de5 > #ff70a6 | legendary"
+            );
+            case CHATCOLOR -> List.of(
+                    "Blanco | 200 | #ffffff", "Negro Suave | 250 | #555555", "Rojo | 250 | #ff5555",
+                    "Rojo Oscuro | 250 | #aa0000", "Naranja | 250 | #ff8800", "Dorado | 350 | #ffaa00",
+                    "Amarillo | 250 | #ffff55", "Verde | 250 | #55ff55", "Verde Oscuro | 250 | #00aa00",
+                    "Lima | 300 | #84cc16", "Aqua | 250 | #55ffff", "Cian | 300 | #00aaaa",
+                    "Azul | 250 | #5555ff", "Azul Oscuro | 250 | #0000aa", "Índigo | 350 | #4b0082",
+                    "Violeta | 300 | #aa00aa", "Rosa | 300 | #ff55ff", "Rosa Pastel | 300 | #ffb6c1",
+                    "Gris | 200 | #aaaaaa", "Gris Oscuro | 200 | #555555", "Arcoíris | 1500 | rainbow | legendary",
+                    "Atardecer | 1000 | #ff006e > #fb5607 > #ffbe0b | epic",
+                    "Galaxia | 1200 | #7209b7 > #4361ee > #4cc9f0 | legendary",
+                    "Menta | 900 | #80ffdb > #06d6a0 | epic"
+            );
+            case JOINMSG -> List.of(
+                    "✦ ¡Una estrella ha llegado! <player> ✦ | 350 | #f9c74f > #f94144",
+                    "⚡ <player> entró con toda la energía | 400 | #fee440 > #f15bb5",
+                    "☄ El universo recibe a <player> | 500 | #9b5de5 > #00bbf9",
+                    "♛ Denle la bienvenida a <player> | 450 | #ffd166 > #f77f00",
+                    "❄ <player> acaba de aparecer | 300 | #caf0f8 > #48cae4",
+                    "✧ ¡Qué bueno verte, <player>! | 300 | #80ffdb > #5390d9",
+                    "♬ <player> se unió a la aventura | 400 | #f15bb5 > #9b5de5",
+                    "☀ ¡El sol salió para <player>! | 350 | #ffd60a > #ff8800"
+            );
+            case QUITMSG -> List.of(
+                    "☾ <player> se pierde entre las estrellas | 350 | #7209b7 > #3a0ca3",
+                    "✦ <player> salió de la aventura | 250 | #adb5bd > #495057",
+                    "❄ <player> se fue dejando escarcha | 350 | #90e0ef > #0077b6",
+                    "♬ <player> cerró el concierto | 300 | #f15bb5 > #9b5de5",
+                    "☄ Hasta la próxima, <player> | 250 | #ff006e > #8338ec",
+                    "🌙 <player> se desconectó por ahora | 300 | #c77dff > #4361ee"
+            );
+            case JOINTITLE -> List.of(
+                    "✦ ¡BIENVENIDO! ; <player> | 400 | #80ffdb > #5390d9",
+                    "♛ ¡QUÉ HONOR! ; Ha llegado <player> | 600 | #ffd166 > #f77f00 | epic",
+                    "☄ NUEVA AVENTURA ; <player> ya está aquí | 450 | #f15bb5 > #9b5de5",
+                    "❄ MODO INVIERNO ; Bienvenido <player> | 400 | #caf0f8 > #48cae4",
+                    "⚡ ENERGÍA TOTAL ; <player> se ha conectado | 500 | #fee440 > #f15bb5",
+                    "✧ ESTRELLA INVITADA ; <player> | 700 | #c77dff > #00bbf9 | epic"
+            );
+            case PARTICLE -> List.of(
+                    "Destellos | 350 | common", "Llama | 500 | rare", "Fuego de Alma | 650 | epic",
+                    "Corazones | 450 | rare", "Notas Musicales | 450 | rare", "Portal | 650 | epic",
+                    "Chispa Eléctrica | 800 | legendary", "Hojas de Cerezo | 550 | rare"
+            );
+            case ARROWTRAIL -> List.of(
+                    "Estela de Llama | 500 | rare", "Estela del End | 700 | epic",
+                    "Estela de Alma | 650 | epic", "Estela de Corazones | 600 | rare",
+                    "Estela Musical | 600 | rare", "Estela Eléctrica | 850 | legendary",
+                    "Estela de Cerezo | 750 | epic", "Estela de Nubes | 450 | common"
+            );
+            case GLOW -> List.of("Contorno Blanco | 500 | rare");
         };
     }
 }
