@@ -123,14 +123,19 @@ final class Events implements Listener {
     public void onChat(AsyncChatEvent e) {
         Cosmetics cos = plugin.cosmetics();
         if (cos == null) return;
+        // Con SourceChat activo y los modos en auto, SourceCosmetics solo publica metadatos:
+        // no debe tocar Player/Store desde el hilo asíncrono ni volver a procesar el chat.
+        boolean ownChatColor = plugin.bridge().own("chat-color");
+        boolean ownChatFormat = plugin.bridge().own("chat-format");
+        if (!ownChatColor && !ownChatFormat) return;
         Player p = e.getPlayer();
         Store.PData d = plugin.store().of(p);
         try {
-            if (plugin.bridge().own("chat-color")) {
+            if (ownChatColor) {
                 String style = cos.chatStyle(d);
                 if (style != null) e.message(Text.SAFE.deserialize(style + Text.MM.escapeTags(PLAIN.serialize(e.message()))));
             }
-            if (plugin.bridge().own("chat-format")) {
+            if (ownChatFormat) {
                 final Component prefix = cos.slot(d, CType.PREFIX);
                 final Component tag = cos.slot(d, CType.TAG);
                 final String fmt = plugin.getConfig().getString("integration.chat-format-text", "<prefix><tag><name><dark_gray> › <white><message>");
