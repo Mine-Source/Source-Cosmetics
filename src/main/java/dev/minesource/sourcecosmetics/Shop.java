@@ -231,7 +231,7 @@ final class Shop {
         lore.add(l().fmt("scout-circulation", Placeholder.unparsed("count", String.valueOf(plugin.store().circulation(it.key()))), Placeholder.unparsed("limit", plugin.getConfig().getLong("limits." + it.key(), 0L) == 0 ? "∞" : String.valueOf(plugin.getConfig().getLong("limits." + it.key())))));
         int serial = plugin.store().serial(it.key());
         if (serial > 0) lore.add(l().fmt("scout-serial", Placeholder.unparsed("serial", String.valueOf(serial))));
-        int playerSerial = d.serials.getOrDefault(it.key(), 0);
+        int playerSerial = d.owned.contains(it.key()) ? d.serials.getOrDefault(it.key(), 0) : 0;
         if (playerSerial > 0) lore.add(l().fmt("scout-your-serial", Placeholder.unparsed("serial", String.valueOf(playerSerial))));
         lore.add(Component.empty());
         if (eq) lore.add(l().fmt("menu-cos-equipped"));
