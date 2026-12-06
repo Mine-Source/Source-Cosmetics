@@ -11,7 +11,7 @@ import java.util.Locale;
 /**
  * Moneda de la tienda. currency.type:
  * <ul>
- *   <li><b>auto</b>: Vault si hay economía; si no, las monedas de SourceChat (si está instalado y tiene PlaceholderAPI); si no, interna.</li>
+ *   <li><b>auto</b>: Vault si hay una economía registrada; si no, monedas internas de SourceCosmetics.</li>
  *   <li><b>vault</b>: economía de Vault (Essentials, CMI, etc.).</li>
  *   <li><b>internal</b>: monedas propias de SourceCosmetics (/scosmetics coins give ...).</li>
  *   <li><b>command</b>: cualquier otro plugin: saldo por un placeholder y cobro por un comando de consola.</li>
@@ -51,28 +51,20 @@ final class Money {
         }
     }
 
-    private boolean sourceChatCoins() {
-        return plugin.papi() && Bukkit.getPluginManager().isPluginEnabled("SourceChat");
-    }
-
     Mode mode() {
         return switch (configured()) {
             case "vault" -> Mode.VAULT;
             case "internal" -> Mode.INTERNAL;
             case "command" -> Mode.COMMAND;
-            default -> vaultReady() ? Mode.VAULT : sourceChatCoins() ? Mode.COMMAND : Mode.INTERNAL;
+            default -> vaultReady() ? Mode.VAULT : Mode.INTERNAL;
         };
     }
 
     private String balancePlaceholder() {
-        String c = configured();
-        if (c.equals("auto") && mode() == Mode.COMMAND) return "%sourcechat_coins%";
         return plugin.getConfig().getString("currency.command.balance-placeholder", "");
     }
 
     private String withdrawCommand() {
-        String c = configured();
-        if (c.equals("auto") && mode() == Mode.COMMAND) return "sourcechat coins take %player% %amount%";
         return plugin.getConfig().getString("currency.command.withdraw", "");
     }
 
@@ -188,7 +180,6 @@ final class Money {
             }
             case COMMAND -> {
                 String cmd = plugin.getConfig().getString("currency.command.deposit", "");
-                if (cmd.isBlank() && configured().equals("auto")) cmd = "sourcechat coins give %player% %amount%";
                 if (cmd.isBlank()) return;
                 cmd = cmd.replace("%player%", p.getName()).replace("%amount%", String.valueOf(amount));
                 Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd.startsWith("/") ? cmd.substring(1) : cmd);
