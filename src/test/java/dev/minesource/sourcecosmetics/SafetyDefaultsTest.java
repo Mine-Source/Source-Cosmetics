@@ -31,6 +31,16 @@ class SafetyDefaultsTest {
     }
 
     @Test
+    void particleAndAnimationIdentifiersAreAllowlisted() {
+        assertTrue(Effects.validAnimation("anim:aurora"));
+        assertTrue(Effects.validAnimation("anim:GALAXY"));
+        assertFalse(Effects.validAnimation("anim:execute-command"));
+        assertTrue(Effects.validParticle("END_ROD"));
+        assertFalse(Effects.validParticle("not-a-particle"));
+        assertFalse(Effects.validParticle("DUST"));
+    }
+
+    @Test
     void rarityNamesAreCaseInsensitiveAndPricesArePredictable() {
         assertTrue(Styler.isRarity("MYTHIC"));
         assertFalse(Styler.isRarity("godmode"));
