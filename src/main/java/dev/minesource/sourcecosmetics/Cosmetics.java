@@ -86,6 +86,22 @@ final class Cosmetics {
             }
             m.put(t, map);
         }
+        boolean installPolishedPack = plugin.getConfig().getBoolean("catalog.create-defaults", true)
+                && !plugin.getConfig().getBoolean("catalog.polished-pack-installed", false);
+        if (installPolishedPack) {
+            for (CType t : CType.values()) {
+                Map<String, Item> existing = m.getOrDefault(t, Map.of());
+                List<Item> additions = QuickSetup.build(plugin, t, Styler.defaults(t), existing.keySet());
+                if (!additions.isEmpty()) {
+                    Map<String, Item> merged = new LinkedHashMap<>(existing);
+                    for (Item it : additions) merged.putIfAbsent(it.id(), it);
+                    m.put(t, merged);
+                    write(t, merged);
+                }
+            }
+            plugin.getConfig().set("catalog.polished-pack-installed", true);
+            plugin.saveConfig();
+        }
         items = m;
     }
 
