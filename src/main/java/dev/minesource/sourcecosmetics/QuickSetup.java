@@ -209,6 +209,7 @@ final class QuickSetup {
             boolean yml = name.toLowerCase(Locale.ROOT).endsWith(".yml");
             String base = name.substring(0, name.lastIndexOf('.'));
             boolean any = false;
+            boolean safeToArchive = true;
             try {
                 if (yml) {
                     YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
@@ -219,6 +220,7 @@ final class QuickSetup {
                         if (entries.size() > MAX_ENTRIES_PER_FILE) {
                             plugin.getLogger().warning("quick/" + name + " · " + key + " supera " + MAX_ENTRIES_PER_FILE
                                     + " entradas y se omitió. Divide la lista en varios archivos.");
+                            safeToArchive = false;
                             continue;
                         }
                         int n = apply(t, entries);
@@ -243,7 +245,7 @@ final class QuickSetup {
                         }
                     }
                 }
-                if (any) archive(f, base, yml ? ".yml" : ".txt");
+                if (any && safeToArchive) archive(f, base, yml ? ".yml" : ".txt");
             } catch (IOException ex) {
                 plugin.getLogger().warning("No se pudo procesar quick/" + name + ": " + ex.getMessage());
             }
