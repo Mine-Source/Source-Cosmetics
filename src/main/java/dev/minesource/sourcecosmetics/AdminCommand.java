@@ -136,7 +136,10 @@ final class AdminCommand implements TabExecutor {
         long price = Long.parseLong(a[3]);
         Cosmetics.Item it = new Cosmetics.Item(t, id, a[2], value, sub, price, t.icon,
                 price >= 2000 ? "legendary" : price >= 1000 ? "epic" : price >= 500 ? "rare" : "common", "", true);
-        plugin.cosmetics().addAll(t, List.of(it));
+        if (!plugin.cosmetics().addAll(t, List.of(it))) {
+            l().send(s, "cosa-save-failed");
+            return;
+        }
         l().send(s, "cosa-added", Placeholder.unparsed("id", id), Placeholder.unparsed("type", t.id));
     }
 
