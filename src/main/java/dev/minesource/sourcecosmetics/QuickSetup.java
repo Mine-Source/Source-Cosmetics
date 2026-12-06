@@ -114,7 +114,10 @@ final class QuickSetup {
                 }
                 case PARTICLE, ARROWTRAIL -> {
                     name = Styler.plain(text, 28);
-                    value = switch (text.toLowerCase(Locale.ROOT).replace(" ", "_")) {
+                    // Los cosméticos animados usan identificadores internos anim:*; los clásicos conservan Particle.valueOf.
+                    value = colors != null && colors.toLowerCase(Locale.ROOT).startsWith("anim:")
+                            ? colors.toLowerCase(Locale.ROOT)
+                            : switch (text.toLowerCase(Locale.ROOT).replace(" ", "_")) {
                         case "spark", "sparkle", "end_rod", "destellos", "chispas" -> "END_ROD";
                         case "soul_fire", "soul_fire_flame", "fuego_de_alma", "estela_de_alma" -> "SOUL_FIRE_FLAME";
                         case "flame", "fire", "flame_trail", "llama", "estela_de_llama" -> "FLAME";

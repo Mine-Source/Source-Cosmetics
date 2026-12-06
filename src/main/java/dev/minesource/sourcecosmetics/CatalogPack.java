@@ -140,6 +140,28 @@ final class CatalogPack {
                             + " | " + colorFor(i + v + 17));
                 }
             }
+            case PARTICLE -> out.addAll(List.of(
+                    "Aurora Boreal · Órbita | 4200 | anim:aurora | legendary",
+                    "Satélites Arcanos | 3600 | anim:orbit | epic",
+                    "Espiral de Almas | 4800 | anim:spiral | legendary",
+                    "Halo Celestial | 5200 | anim:halo | mythic",
+                    "Alas de Luz | 5600 | anim:wings | mythic",
+                    "Runas Antiguas | 4600 | anim:runes | legendary",
+                    "Fuego Eterno | 3900 | anim:inferno | epic",
+                    "Jardín Glacial | 3800 | anim:frost | epic",
+                    "Galaxia Viviente | 5900 | anim:galaxy | mythic",
+                    "Corazón Pulsante | 3500 | anim:hearts | epic",
+                    "Tormenta Volt | 4300 | anim:volt | legendary",
+                    "Bendición del Tótem | 5000 | anim:totem | mythic"
+            ));
+            case ARROWTRAIL -> out.addAll(List.of(
+                    "Flecha Aurora | 2600 | anim:aurora | epic",
+                    "Flecha Galáctica | 3900 | anim:galaxy | legendary",
+                    "Flecha Infernal | 3200 | anim:inferno | epic",
+                    "Flecha Rúnica | 3600 | anim:runes | legendary",
+                    "Flecha Eléctrica | 3400 | anim:volt | epic",
+                    "Flecha Celestial | 4800 | anim:halo | mythic"
+            ));
             default -> { }
         }
         return List.copyOf(out);
