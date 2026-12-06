@@ -12,7 +12,7 @@ Esta guía está escrita para personas que **nunca han configurado un plugin**. 
 2. [Instalación en 3 minutos](#2-instalación-en-3-minutos)
 3. [Tu primer día](#3-tu-primer-día)
 4. [Cómo se lleva con tu plugin de chat](#4-cómo-se-lleva-con-tu-plugin-de-chat)
-5. [Los 7 tipos de cosméticos](#5-los-7-tipos-de-cosméticos)
+5. [Los 10 tipos de cosméticos](#5-los-7-tipos-de-cosméticos)
 6. [Crear cosméticos (rápido, a mano o por archivos)](#6-crear-cosméticos)
 7. [Monedas: con qué pagan los jugadores](#7-monedas)
 8. [El diseño de la tienda (menus.yml)](#8-el-diseño-de-la-tienda)
@@ -33,7 +33,7 @@ Los jugadores gastan monedas en una **tienda** (`/cosmetics`) para cambiar cómo
 
 | Tipo | Qué cambia |
 |---|---|
-| **Prefijo** | Texto antes de tu nombre, ej. `[Dragón]` |
+| **Rango / prefijo** | El nombre real del rango del servidor (MEMBER, ADMIN, etc.) con el diseño visual elegido; no se inventan rangos de fantasía |
 | **Tag** | Etiqueta junto a tu nombre |
 | **Color de nombre** | Tu nombre con color o degradado |
 | **Color de chat** | Tus mensajes con color o degradado |
@@ -88,7 +88,7 @@ Además, al equipar algo SourceCosmetics puede **avisar a otros plugins** ejecut
 
 Cada tipo tiene su archivo en `plugins/SourceCosmetics/cosmetics/`:
 
-`prefix.yml` · `tag.yml` · `namecolor.yml` · `chatcolor.yml` · `joinmsg.yml` · `quitmsg.yml` · `jointitle.yml`
+`prefix.yml` · `tag.yml` · `namecolor.yml` · `chatcolor.yml` · `joinmsg.yml` · `quitmsg.yml` · `jointitle.yml` · `particle.yml` · `arrowtrail.yml` · `glow.yml`
 
 Cada cosmético se ve así:
 
@@ -100,7 +100,7 @@ items:
     price: 800                  # 0 = gratis para todos
     icon: NAME_TAG              # material del icono
     rarity: epic                # common · rare · epic · legendary
-    permission: ""              # opcional: quien tenga este permiso lo tiene gratis
+    permission: ""              # opcional: solo quien tenga este permiso puede verlo/usarlo
     enabled: true               # false = oculto sin borrarlo
 ```
 
@@ -267,7 +267,9 @@ Los degradados se convierten a colores sueltos (`&#rrggbb`) en las variables nor
 | `import` | Trae datos de Source Chat 3.x |
 | `coins give\|take\|set\|balance <jugador> [n]` | Monedas internas |
 
-Un cosmético con `permission: algo.vip` es **gratis para quien tenga ese permiso** (útil para rangos).
+Un cosmético con `permission: algo.vip` solo aparece y puede usarse por quien tenga ese permiso. El permiso no lo vuelve gratuito: el precio sigue aplicándose salvo que sea 0.
+
+**Importante para los rangos:** los prefijos ya no se generan con nombres ficticios como Rookie, Pro o Dragon. Crea en `cosmetics/prefix.yml` un cosmético por cada rango real de tu servidor y usa el mismo nombre visible del grupo. Puedes ofrecer varios diseños para el mismo rango usando distintos `id`, pero todos deben mostrar el mismo nombre real y llevar el permiso de ese rango. Ejemplo:
 
 ---
 
@@ -324,7 +326,7 @@ for (MetadataValue v : player.getMetadata("sourcecosmetics:prefix")) { String mi
 
 ## 16. Límites conocidos y glosario
 
-**Límites:** el color de nombre y el tab propios usan el nombre visible estándar (otros plugins de tab pueden pisarlos: usa `off` y los placeholders). No hay cosméticos de partículas ni de ítems. Un solo idioma por servidor (`language:`).
+**Límites:** el color de nombre y el tab propios usan el nombre visible estándar (otros plugins de tab pueden pisarlos: usa `off` y los placeholders). Las estelas se aplican a flechas/proyectiles de tipo `AbstractArrow`; el glow integrado es el contorno vanilla blanco. Un solo idioma por servidor (`language:`).
 
 | Palabra | Significa |
 |---|---|
@@ -355,7 +357,8 @@ Asigna `sourcecosmetics.rank.member` al grupo MEMBER con tu plugin de permisos. 
 
 - El menú principal muestra la cabeza del jugador, progreso, rarezas, circulación total y saldo.
 - Leaderboard: ranking global y filtros por tipo; se reconstruye como máximo una vez por minuto para cada filtro.
-- Wardrobe: tres conjuntos. Click izquierdo guarda el equipamiento actual y click derecho aplica el conjunto (solo cosméticos que el jugador todavía puede usar).
+- Wardrobe: tres conjuntos en una ventana compacta de tres filas. Click izquierdo guarda el equipamiento actual y click derecho aplica el conjunto (solo cosméticos que el jugador todavía puede usar).
+- En la categoría Prefijos, el primer espacio permite mostrar/ocultar el rango; los demás espacios contienen los estilos del rango.
 - Scarcity Scout: ordena el catálogo por unidades actualmente en circulación y muestra el último serial emitido y el serial del jugador.
 - Official Cosmetic Shop: catálogo unificado con vista previa, precio, rareza y circulación.
 - Límite global de unidades por cosmético en `config.yml`:

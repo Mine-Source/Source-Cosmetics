@@ -8,6 +8,7 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
+import org.bukkit.event.inventory.ClickType;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -22,6 +23,7 @@ final class CollectionMenus {
     private volatile long leaderboardBuiltAt;
     private volatile List<Ranked> leaderboard = List.of();
     private volatile String leaderboardFilter = "all";
+    private final Map<UUID, Integer> playerFilters = new java.util.concurrent.ConcurrentHashMap<>();
 
     private record Ranked(UUID uuid, String name, int score) {}
 
@@ -29,8 +31,10 @@ final class CollectionMenus {
 
     private Lang l() { return plugin.lang(); }
 
-    private Gui menu(Player p, String title, java.util.function.Consumer<Gui> renderer) {
-        return new Gui(p, Text.MM.deserialize(title), 6, renderer)
+    private Gui menu(Player p, String title, java.util.function.Consumer<Gui> renderer) { return menu(p, title, 6, renderer); }
+
+    private Gui menu(Player p, String title, int rows, java.util.function.Consumer<Gui> renderer) {
+        return new Gui(p, Text.MM.deserialize(title), rows, renderer)
                 .background(Material.BLACK_STAINED_GLASS_PANE);
     }
 
@@ -101,42 +105,40 @@ final class CollectionMenus {
         return head;
     }
 
-    void openLeaderboard(Player p, int filterIndex) {
-        int index = Math.floorMod(filterIndex, FILTERS.length);
+    /** El leaderboard vive en el botón del menú principal: hover = resumen, clic izq/der = siguiente/anterior filtro. */
+    ItemStack leaderboardItem(Player p) {
+        int index = Math.floorMod(playerFilters.getOrDefault(p.getUniqueId(), 0), FILTERS.length);
         String filter = FILTERS[index];
         rebuildLeaderboard(filter);
         List<Ranked> rows = leaderboard;
-        Gui g = menu(p, "<gradient:#8B5CF6:#22D3EE>Cosmetics Leaderboard</gradient>", gg -> {
-            int ownRank = -1;
-            for (int i=0;i<rows.size();i++) if (rows.get(i).uuid().equals(plugin.store().id(p))) { ownRank=i+1; break; }
-            gg.set(4, Items.of(Material.PLAYER_HEAD, l().fmt("leaderboard-title"),
-                    List.of(l().fmt("leaderboard-filter", Placeholder.unparsed("filter", filter)),
-                            l().fmt("leaderboard-updated", Placeholder.unparsed("time", String.valueOf(Math.max(0,(System.currentTimeMillis()-leaderboardBuiltAt)/1000)))) ,
-                            l().fmt("leaderboard-own-rank", Placeholder.unparsed("rank", ownRank<0?"—":String.valueOf(ownRank)),
-                                    Placeholder.unparsed("total",String.valueOf(rows.size()))))), null);
-            int start=0, end=Math.min(rows.size(),28);
-            for(int i=start;i<end;i++) {
-                Ranked r=rows.get(i);
-                ItemStack skull=new ItemStack(Material.PLAYER_HEAD);
-                SkullMeta sm=(SkullMeta)skull.getItemMeta();
-                if(sm!=null) {
-                    OfflinePlayer op=Bukkit.getOfflinePlayer(r.uuid());
-                    sm.setOwningPlayer(op);
-                    sm.displayName(Items.plain(Text.MM.deserialize("<white>#"+(i+1)+" <aqua>"+Text.MM.escapeTags(r.name()))));
-                    sm.lore(List.of(Items.plain(l().fmt("leaderboard-score",Placeholder.unparsed("score",String.valueOf(r.score()))))));
-                    skull.setItemMeta(sm);
-                }
-                gg.set(10+i,skull,null);
-            }
-            gg.set(45,Items.of(Material.ARROW,l().fmt("menu-back"),null),cl->plugin.shop().openShop(p));
-            gg.set(48,Items.of(Material.ARROW,l().fmt("menu-prev-filter"),null),cl->openLeaderboard(p,index-1));
-            gg.set(49,Items.of(Material.COMPASS,l().fmt("leaderboard-filter-button",Placeholder.unparsed("filter",filter)),null),null);
-            gg.set(50,Items.of(Material.ARROW,l().fmt("menu-next-filter"),null),cl->openLeaderboard(p,index+1));
-            gg.set(53,Items.of(Material.CLOCK,l().fmt("leaderboard-refresh"),List.of(l().fmt("leaderboard-refresh-lore"))),cl->{
-                leaderboardBuiltAt=0; openLeaderboard(p,index);
-            });
-        });
-        open(g,p);
+        int ownRank = -1;
+        for (int i = 0; i < rows.size(); i++) if (rows.get(i).uuid().equals(plugin.store().id(p))) { ownRank = i + 1; break; }
+        List<Component> lore = new ArrayList<>();
+        lore.add(l().fmt("leaderboard-filter", Placeholder.unparsed("filter", filterLabel(filter))));
+        lore.add(l().fmt("leaderboard-own-rank", Placeholder.unparsed("rank", ownRank < 0 ? "—" : String.valueOf(ownRank)),
+                Placeholder.unparsed("total", String.valueOf(rows.size()))));
+        lore.add(Component.empty());
+        lore.add(l().fmt("leaderboard-preview"));
+        for (int i = 0; i < Math.min(3, rows.size()); i++) {
+            Ranked row = rows.get(i);
+            lore.add(Text.MM.deserialize("<dark_gray>#" + (i + 1) + " <white>" + Text.MM.escapeTags(row.name())
+                    + " <gray>· <aqua>" + row.score()));
+        }
+        lore.add(Component.empty());
+        lore.add(l().fmt("leaderboard-left-click"));
+        lore.add(l().fmt("leaderboard-right-click"));
+        return Items.of(Material.WRITABLE_BOOK, l().fmt("leaderboard-title"), lore);
+    }
+
+    void cycleLeaderboard(Player p, ClickType click) {
+        int current = Math.floorMod(playerFilters.getOrDefault(p.getUniqueId(), 0), FILTERS.length);
+        int next = click.isRightClick() ? current - 1 : current + 1;
+        playerFilters.put(p.getUniqueId(), Math.floorMod(next, FILTERS.length));
+        plugin.shop().openShop(p);
+    }
+
+    private String filterLabel(String filter) {
+        return filter.equals("all") ? "Todos" : l().raw("type-" + filter).replaceAll("<[^>]*>", "");
     }
 
     private synchronized void rebuildLeaderboard(String filter) {
@@ -158,11 +160,11 @@ final class CollectionMenus {
     }
 
     void openWardrobe(Player p) {
-        Gui g=menu(p,"<gradient:#8B5CF6:#22D3EE>Cosmetic Wardrobe</gradient>",gg->{
+        Gui g=menu(p,"<gradient:#8B5CF6:#22D3EE>Cosmetic Wardrobe</gradient>",3,gg->{
             Store.PData d=plugin.store().of(p);
             for(int i=1;i<=3;i++) {
                 final int number=i;
-                final int slot=10+(number-1)*2;
+                final int slot=10+(number-1)*3;
                 String key="set"+number;
                 Map<String,String> saved=d.loadouts.get(key);
                 List<Component> lore=new ArrayList<>();
@@ -189,8 +191,8 @@ final class CollectionMenus {
                     }
                 });
             }
-            gg.set(45,Items.of(Material.ARROW,l().fmt("menu-back"),null),cl->plugin.shop().openShop(p));
-            gg.set(49,Items.of(Material.CHEST,l().fmt("wardrobe-info"),List.of(l().fmt("wardrobe-info-lore"))),null);
+            gg.set(18,Items.of(Material.ARROW,l().fmt("menu-back"),null),cl->plugin.shop().openShop(p));
+            gg.set(22,Items.of(Material.CHEST,l().fmt("wardrobe-info"),List.of(l().fmt("wardrobe-info-lore"))),null);
         });
         open(g,p);
     }
