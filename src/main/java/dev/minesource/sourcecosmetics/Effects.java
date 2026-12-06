@@ -14,6 +14,7 @@ import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -23,6 +24,25 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 final class Effects implements Listener {
     private record Trail(AbstractArrow arrow, String particle) {}
+
+    private static final Set<String> ANIMATIONS = Set.of(
+            "aurora", "orbit", "spiral", "halo", "wings", "runes",
+            "inferno", "frost", "galaxy", "hearts", "volt", "totem"
+    );
+
+    static boolean validAnimation(String value) {
+        return value != null && value.startsWith("anim:")
+                && ANIMATIONS.contains(value.substring(5).toLowerCase(java.util.Locale.ROOT));
+    }
+
+    static boolean validParticle(String value) {
+        if (value == null) return false;
+        try {
+            return Particle.valueOf(value.trim().toUpperCase(java.util.Locale.ROOT)).getDataType() == Void.class;
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
 
     private final SourceCosmetics plugin;
     private final Map<UUID, Trail> projectileTrails = new ConcurrentHashMap<>();
