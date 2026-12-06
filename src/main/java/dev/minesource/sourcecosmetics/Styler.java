@@ -93,15 +93,16 @@ final class Styler {
 
     static boolean isRarity(String s) {
         String k = s.toLowerCase(Locale.ROOT);
-        return k.equals("common") || k.equals("rare") || k.equals("epic") || k.equals("legendary");
+        return k.equals("common") || k.equals("rare") || k.equals("epic") || k.equals("legendary") || k.equals("mythic");
     }
 
     static String autoRarity(int h) {
         int r = Math.floorMod(h, 100);
-        if (r < 50) return "common";
-        if (r < 80) return "rare";
-        if (r < 95) return "epic";
-        return "legendary";
+        if (r < 45) return "common";
+        if (r < 75) return "rare";
+        if (r < 90) return "epic";
+        if (r < 98) return "legendary";
+        return "mythic";
     }
 
     static long multiplier(String rarity) {
@@ -109,6 +110,7 @@ final class Styler {
             case "rare" -> 2;
             case "epic" -> 4;
             case "legendary" -> 8;
+            case "mythic" -> 16;
             default -> 1;
         };
     }
@@ -183,6 +185,9 @@ final class Styler {
                     "Welcome back, <player>");
             case QUITMSG -> List.of("<player> se fue a dormir", "<player> has left the game", "Hasta pronto, <player>");
             case JOINTITLE -> List.of("Bienvenido;<player>", "Welcome;<player>", "¡Hola de nuevo!;Te extrañábamos");
+            case PARTICLE -> List.of("Spark|0|common", "Flame|300|rare", "Soul Fire|900|epic");
+            case ARROWTRAIL -> List.of("Flame Trail|500|rare", "Ender Trail|900|epic");
+            case GLOW -> List.of("White Glow|500|rare", "Aqua Glow|900|epic");
         };
     }
 }
