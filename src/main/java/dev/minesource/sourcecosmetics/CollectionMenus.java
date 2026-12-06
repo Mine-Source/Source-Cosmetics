@@ -158,14 +158,15 @@ final class CollectionMenus {
         Gui g=menu(p,"<gradient:#8B5CF6:#22D3EE>Cosmetic Wardrobe</gradient>",gg->{
             Store.PData d=plugin.store().of(p);
             for(int i=1;i<=3;i++) {
-                final int slot=10+(i-1)*2;
-                String key="set"+i;
+                final int number=i;
+                final int slot=10+(number-1)*2;
+                String key="set"+number;
                 Map<String,String> saved=d.loadouts.get(key);
                 List<Component> lore=new ArrayList<>();
                 lore.add(l().fmt(saved==null?"wardrobe-empty":"wardrobe-saved"));
                 lore.add(l().fmt("wardrobe-left"));
                 lore.add(l().fmt("wardrobe-right"));
-                gg.set(slot,Items.of(Material.ARMOR_STAND,l().fmt("wardrobe-set",Placeholder.unparsed("number",String.valueOf(i))),lore),click->{
+                gg.set(slot,Items.of(Material.ARMOR_STAND,l().fmt("wardrobe-set",Placeholder.unparsed("number",String.valueOf(number))),lore),click->{
                     if(click.isRightClick()) {
                         if(saved==null){p.sendMessage(l().fmt("wardrobe-empty-message"));return;}
                         d.equipped.clear();
@@ -175,12 +176,12 @@ final class CollectionMenus {
                             if(item!=null && item.enabled() && plugin.cosmetics().owns(p,d,item)) d.equipped.put(type.id,item.id());
                         }
                         plugin.store().touch(); plugin.bridge().refresh(p);
-                        p.sendMessage(l().fmt("wardrobe-loaded",Placeholder.unparsed("number",String.valueOf(i))));
+                        p.sendMessage(l().fmt("wardrobe-loaded",Placeholder.unparsed("number",String.valueOf(number))));
                         openWardrobe(p);
                     } else {
                         d.loadouts.put(key,Map.copyOf(d.equipped));
                         plugin.store().touch();
-                        p.sendMessage(l().fmt("wardrobe-saved-message",Placeholder.unparsed("number",String.valueOf(i))));
+                        p.sendMessage(l().fmt("wardrobe-saved-message",Placeholder.unparsed("number",String.valueOf(number))));
                         openWardrobe(p);
                     }
                 });
