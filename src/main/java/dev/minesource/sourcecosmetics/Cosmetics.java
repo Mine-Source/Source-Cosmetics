@@ -274,6 +274,7 @@ final class Cosmetics {
 
     /** Valor MiniMessage del cosmético equipado (o null). */
     String value(Store.PData d, CType t) {
+        if (t == CType.PREFIX && !d.showPrefix) return null;
         Item it = equipped(d, t);
         return it == null ? null : it.value();
     }
