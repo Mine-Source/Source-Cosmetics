@@ -128,35 +128,9 @@ final class Events implements Listener {
         boolean ownChatFormat = plugin.bridge().own("chat-format");
         if (!ownChatColor && !ownChatFormat) return;
 
-        if (!Bukkit.isPrimaryThread()) {
-            java.util.concurrent.Future<?> task;
-            try {
-                task = Bukkit.getScheduler().callSyncMethod(plugin, () -> {
-                    if (!e.isCancelled()) handleOwnChat(e, ownChatColor, ownChatFormat);
-                    return null;
-                });
-            } catch (RuntimeException ex) {
-                e.setCancelled(true);
-                plugin.getLogger().warning("No se pudo programar el procesamiento del chat: " + ex.getMessage());
-                return;
-            }
-            try {
-                task.get(5, java.util.concurrent.TimeUnit.SECONDS);
-            } catch (InterruptedException ex) {
-                Thread.currentThread().interrupt();
-                task.cancel(false);
-                e.setCancelled(true);
-                plugin.getLogger().warning("Se interrumpió el procesamiento del chat de SourceCosmetics.");
-            } catch (java.util.concurrent.TimeoutException ex) {
-                task.cancel(false);
-                e.setCancelled(true);
-                plugin.getLogger().warning("Tiempo agotado al procesar chat; mensaje cancelado por seguridad.");
-            } catch (java.util.concurrent.ExecutionException | java.util.concurrent.CancellationException ex) {
-                e.setCancelled(true);
-                plugin.getLogger().warning("No se pudo procesar el chat: " + ex.getMessage());
-            }
-            return;
-        }
+        // AsyncChatEvent está diseñado para procesarse de forma asíncrona. El trabajo aquí
+        // solo consulta snapshots concurrentes del catálogo/perfil y modifica el propio evento;
+        // no necesita Bukkit world/inventory APIs ni bloquear un hilo esperando al tick principal.
         handleOwnChat(e, ownChatColor, ownChatFormat);
     }
 
