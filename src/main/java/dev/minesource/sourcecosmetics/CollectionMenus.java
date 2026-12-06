@@ -29,6 +29,10 @@ final class CollectionMenus {
 
     CollectionMenus(SourceCosmetics plugin) { this.plugin = plugin; }
 
+    void clearPlayer(UUID playerId) {
+        playerFilters.remove(playerId);
+    }
+
     private Lang l() { return plugin.lang(); }
 
     private Gui menu(Player p, String title, java.util.function.Consumer<Gui> renderer) { return menu(p, title, 6, renderer); }
