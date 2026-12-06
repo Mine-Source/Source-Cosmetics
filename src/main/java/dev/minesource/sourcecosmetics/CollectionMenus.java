@@ -49,7 +49,7 @@ final class CollectionMenus {
         int count = 0;
         for (CType type : CType.values())
             for (Cosmetics.Item item : c.list(type, true))
-                if (c.owns(p, d, item) && d.owned.contains(item.key())) count++;
+                if (c.owns(p, d, item)) count++;
         return count;
     }
 
@@ -64,7 +64,7 @@ final class CollectionMenus {
         Store.PData d = plugin.store().of(p);
         for (CType type : CType.values()) for (Cosmetics.Item item : plugin.cosmetics().list(type, true)) {
             if (!item.rarity().equalsIgnoreCase(rarity)) continue;
-            if (!owned || (d.owned.contains(item.key()) && plugin.cosmetics().owns(p, d, item))) n++;
+            if (!owned || plugin.cosmetics().owns(p, d, item)) n++;
         }
         return n;
     }
