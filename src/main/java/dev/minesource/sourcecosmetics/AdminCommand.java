@@ -56,7 +56,13 @@ final class AdminCommand implements TabExecutor {
                     case "remove" -> {
                         CType t = a.length > 2 ? CType.parse(a[1]) : null;
                         if (t == null) l().sendFmt(s, "help-admin");
-                        else l().send(s, c.remove(t, a[2]) ? "cosa-removed" : "cos-unknown");
+                        else if (c.remove(t, a[2])) {
+                            for (Player p : Bukkit.getOnlinePlayers()) {
+                                c.sanitize(p, plugin.store().of(p));
+                                plugin.bridge().refresh(p);
+                            }
+                            l().send(s, "cosa-removed");
+                        } else l().send(s, "cos-unknown");
                     }
                     case "price" -> {
                         CType t = a.length > 3 ? CType.parse(a[1]) : null;
@@ -288,7 +294,7 @@ final class AdminCommand implements TabExecutor {
         long amount = Long.parseLong(a[3]);
         synchronized (d) {
             switch (sub) {
-                case "give" -> d.coins += amount;
+                case "give" -> d.coins = d.coins > Long.MAX_VALUE - amount ? Long.MAX_VALUE : d.coins + amount;
                 case "take" -> d.coins = Math.max(0, d.coins - amount);
                 case "set" -> d.coins = amount;
                 default -> {

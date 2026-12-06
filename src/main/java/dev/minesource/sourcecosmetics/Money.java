@@ -6,6 +6,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.RegisteredServiceProvider;
 
 import java.lang.reflect.Method;
+import java.math.BigDecimal;
 import java.util.Locale;
 
 /**
@@ -97,7 +98,7 @@ final class Money {
             case VAULT -> {
                 if (vaultReady()) {
                     try {
-                        return (long) ((Double) balance.invoke(vault, p) + 0.0);
+                        return safeAmount((Number) balance.invoke(vault, p));
                     } catch (Throwable ignored) {
                         return 0;
                     }
@@ -118,17 +119,31 @@ final class Money {
         String ph = balancePlaceholder();
         if (ph.isBlank()) return 0;
         try {
-            String res = PapiHook.apply(p, ph).replaceAll("[^0-9.,]", "").replace(",", "");
-            if (res.isEmpty() || res.equals(".")) return 0;
-            return (long) Double.parseDouble(res);
+            String res = PapiHook.apply(p, ph).replaceAll("[^0-9.,-]", "").replace(",", "");
+            if (res.isBlank() || res.equals(".") || res.equals("-") || res.equals("-.") ) return 0;
+            return safeAmount(new BigDecimal(res));
         } catch (RuntimeException ex) {
             return 0;
         }
     }
 
+    private static long safeAmount(Number number) {
+        if (number == null) return 0;
+        double value = number.doubleValue();
+        if (!Double.isFinite(value) || value <= 0) return 0;
+        return value >= Long.MAX_VALUE ? Long.MAX_VALUE : (long) value;
+    }
+
+    private static long safeAmount(BigDecimal value) {
+        if (value == null || value.signum() <= 0) return 0;
+        if (value.compareTo(BigDecimal.valueOf(Long.MAX_VALUE)) >= 0) return Long.MAX_VALUE;
+        return value.longValue();
+    }
+
     /** Cobra; false si no alcanza o si el cobro no se pudo confirmar. */
     boolean withdraw(Player p, long amount) {
-        if (amount <= 0) return true;
+        if (amount == 0) return true;
+        if (amount < 0 || amount > 9_000_000_000_000_000L) return false;
         switch (mode()) {
             case VAULT -> {
                 if (!vaultReady()) return false;
@@ -187,7 +202,7 @@ final class Money {
             default -> {
                 Store.PData d = plugin.store().of(p);
                 synchronized (d) {
-                    d.coins += amount;
+                    d.coins = d.coins > Long.MAX_VALUE - amount ? Long.MAX_VALUE : d.coins + amount;
                 }
                 plugin.store().touch();
             }

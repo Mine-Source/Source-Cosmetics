@@ -71,7 +71,7 @@ final class Shop {
             }
         }
         if (out.isEmpty()) return def;
-        return out.stream().mapToInt(Integer::intValue).filter(i -> i >= 0 && i < 54).toArray();
+        return out.stream().distinct().mapToInt(Integer::intValue).filter(i -> i >= 0 && i < 54).toArray();
     }
 
     private void sound(Player p, String id) {
