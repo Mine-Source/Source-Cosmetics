@@ -122,6 +122,7 @@ public final class SourceCosmetics extends JavaPlugin {
     void reload() {
         reloadConfig();
         migrateLegacyChatFormats();
+        if (events != null) events.reload();
         lang.load();
         shop.load();
         quick.stop();
