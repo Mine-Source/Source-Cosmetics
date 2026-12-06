@@ -142,6 +142,7 @@ final class Money {
 
     /** Cobra; false si no alcanza o si el cobro no se pudo confirmar. */
     boolean withdraw(Player p, long amount) {
+        if (amount == 0) return true;
         if (amount < 0 || amount > 9_000_000_000_000_000L) return false;
         switch (mode()) {
             case VAULT -> {
