@@ -123,11 +123,39 @@ final class Events implements Listener {
     public void onChat(AsyncChatEvent e) {
         Cosmetics cos = plugin.cosmetics();
         if (cos == null) return;
-        // Con SourceChat activo y los modos en auto, SourceCosmetics solo publica metadatos:
-        // no debe tocar Player/Store desde el hilo asíncrono ni volver a procesar el chat.
+        // Si SourceChat está a cargo del chat, SourceCosmetics solo publica metadatos.
         boolean ownChatColor = plugin.bridge().own("chat-color");
         boolean ownChatFormat = plugin.bridge().own("chat-format");
         if (!ownChatColor && !ownChatFormat) return;
+
+        if (!Bukkit.isPrimaryThread()) {
+            java.util.concurrent.Future<?> task = Bukkit.getScheduler().callSyncMethod(plugin, () -> {
+                if (!e.isCancelled()) handleOwnChat(e, ownChatColor, ownChatFormat);
+                return null;
+            });
+            try {
+                task.get(5, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                task.cancel(false);
+                e.setCancelled(true);
+                plugin.getLogger().warning("Se interrumpió el procesamiento del chat de SourceCosmetics.");
+            } catch (java.util.concurrent.TimeoutException ex) {
+                task.cancel(false);
+                e.setCancelled(true);
+                plugin.getLogger().warning("Tiempo agotado al procesar chat; mensaje cancelado por seguridad.");
+            } catch (java.util.concurrent.ExecutionException | java.util.concurrent.CancellationException ex) {
+                e.setCancelled(true);
+                plugin.getLogger().warning("No se pudo procesar el chat: " + ex.getMessage());
+            }
+            return;
+        }
+        handleOwnChat(e, ownChatColor, ownChatFormat);
+    }
+
+    private void handleOwnChat(AsyncChatEvent e, boolean ownChatColor, boolean ownChatFormat) {
+        Cosmetics cos = plugin.cosmetics();
+        if (cos == null) return;
         Player p = e.getPlayer();
         Store.PData d = plugin.store().of(p);
         try {
