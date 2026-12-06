@@ -33,7 +33,7 @@ shop:
     quitmsg:   { slot: 22, material: "" }
     jointitle: { slot: 24, material: "" }
     particle:  { slot: 25, material: "" }
-    arrowtrail:{ slot: 28, material: "" }
+    arrowtrail: { slot: 28, material: "" }
     glow:      { slot: 30, material: "" }
 
 # Catálogo de una categoría
