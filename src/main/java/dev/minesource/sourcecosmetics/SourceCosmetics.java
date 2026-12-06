@@ -21,6 +21,7 @@ public final class SourceCosmetics extends JavaPlugin {
     private QuickSetup quick;
     private Events events;
     private CosmeticsExpansion expansion;
+    private Effects effects;
     private boolean papi;
 
     @Override
@@ -45,6 +46,8 @@ public final class SourceCosmetics extends JavaPlugin {
         }
         quick = new QuickSetup(this);
         events = new Events(this);
+        effects = new Effects(this);
+        effects.start();
         getServer().getPluginManager().registerEvents(events, this);
         getServer().getPluginManager().registerEvents(new MenuListener(), this);
 
@@ -78,6 +81,7 @@ public final class SourceCosmetics extends JavaPlugin {
     @Override
     public void onDisable() {
         if (quick != null) quick.stop();
+        if (effects != null) effects.stop();
         if (bridge != null) bridge.clearAll();
         if (expansion != null) {
             try {
@@ -162,4 +166,6 @@ public final class SourceCosmetics extends JavaPlugin {
     Events events() {
         return events;
     }
+
+    Effects effects() { return effects; }
 }
