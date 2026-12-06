@@ -110,12 +110,15 @@ final class QuickSetup {
                 case PARTICLE, ARROWTRAIL -> {
                     name = Styler.plain(text, 28);
                     value = switch (text.toLowerCase(Locale.ROOT).replace(" ", "_")) {
-                        case "spark", "sparkle", "end_rod" -> "END_ROD";
-                        case "soul_fire", "soul_fire_flame" -> "SOUL_FIRE_FLAME";
-                        case "flame", "fire", "flame_trail" -> "FLAME";
-                        case "heart" -> "HEART";
-                        case "note", "musical" -> "NOTE";
-                        case "portal", "ender", "ender_trail", "end_trail" -> "PORTAL";
+                        case "spark", "sparkle", "end_rod", "destellos", "chispas" -> "END_ROD";
+                        case "soul_fire", "soul_fire_flame", "fuego_de_alma", "estela_de_alma" -> "SOUL_FIRE_FLAME";
+                        case "flame", "fire", "flame_trail", "llama", "estela_de_llama" -> "FLAME";
+                        case "heart", "corazones", "estela_de_corazones" -> "HEART";
+                        case "note", "musical", "notas_musicales", "estela_musical" -> "NOTE";
+                        case "portal", "ender", "ender_trail", "end_trail", "estela_del_end" -> "PORTAL";
+                        case "electric_spark", "chispa_electrica", "estela_electrica" -> "ELECTRIC_SPARK";
+                        case "cherry_leaves", "hojas_de_cerezo", "estela_de_cerezo" -> "CHERRY_LEAVES";
+                        case "cloud", "nubes", "estela_de_nubes" -> "CLOUD";
                         default -> text.toUpperCase(Locale.ROOT).replace(" ", "_");
                     };
                     icon = type == CType.ARROWTRAIL ? Material.ARROW : Material.FIREWORK_STAR;
