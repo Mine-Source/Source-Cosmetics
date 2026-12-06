@@ -152,7 +152,7 @@ final class Shop {
                     openCategory(p, ty, 0);
                 });
             }
-            gg.set(4, collections.profileHead(p), null);
+            gg.set(0, collections.profileHead(p), null);
             Store.PData profile = plugin.store().of(p);
             gg.set(42, Items.of(profile.showPrefix ? Material.NAME_TAG : Material.BARRIER,
                     l().fmt(profile.showPrefix ? "prefix-visible" : "prefix-hidden"),
@@ -162,10 +162,10 @@ final class Shop {
                 plugin.bridge().refresh(p);
                 openShop(p);
             });
-            gg.set(45, Items.of(Material.WRITABLE_BOOK, l().fmt("leaderboard-title"), List.of(l().fmt("leaderboard-open-hint"))), cl -> collections.openLeaderboard(p,0));
-            gg.set(47, Items.of(Material.ARMOR_STAND, l().fmt("wardrobe-title"), List.of(l().fmt("wardrobe-open-hint"))), cl -> collections.openWardrobe(p));
-            gg.set(49, Items.of(Material.SPYGLASS, l().fmt("scout-title"), List.of(l().fmt("scout-open-hint"))), cl -> collections.openScout(p,0));
-            gg.set(51, Items.of(Material.EMERALD, l().fmt("official-shop-title"), List.of(l().fmt("official-shop-hint"))), cl -> collections.openOfficialShop(p,0));
+            gg.set(8, Items.of(Material.WRITABLE_BOOK, l().fmt("leaderboard-title"), List.of(l().fmt("leaderboard-open-hint"))), cl -> collections.openLeaderboard(p,0));
+            gg.set(45, Items.of(Material.ARMOR_STAND, l().fmt("wardrobe-title"), List.of(l().fmt("wardrobe-open-hint"))), cl -> collections.openWardrobe(p));
+            gg.set(47, Items.of(Material.SPYGLASS, l().fmt("scout-title"), List.of(l().fmt("scout-open-hint"))), cl -> collections.openScout(p,0));
+            gg.set(49, Items.of(Material.EMERALD, l().fmt("official-shop-title"), List.of(l().fmt("official-shop-hint"))), cl -> collections.openOfficialShop(p,0));
             String back = backCommand();
             gg.set(53, back.isEmpty()
                     ? Items.of(Material.BARRIER, l().fmt("menu-close"), null)
