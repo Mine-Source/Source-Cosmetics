@@ -73,6 +73,16 @@ final class Doctor {
                     line("bad", t("cosmetics/" + ty.id + ".yml · '" + it.id() + "' tiene un formato inválido o etiquetas no permitidas (solo colores, negrita, degradados, arcoíris). Corrige su 'value'.",
                             "cosmetics/" + ty.id + ".yml · '" + it.id() + "' has an invalid format or disallowed tags (only colors, bold, gradients, rainbow). Fix its 'value'."));
                 }
+                if (ty == CType.PARTICLE || ty == CType.ARROWTRAIL) {
+                    String effect = it.value();
+                    if (effect.startsWith("anim:") && !Effects.validAnimation(effect)) {
+                        line("bad", t("'" + it.id() + "' usa una animación desconocida: " + effect + ".",
+                                "'" + it.id() + "' uses an unknown animation: " + effect + "."));
+                    } else if (!effect.startsWith("anim:") && !Effects.validParticle(effect)) {
+                        line("warn", t("'" + it.id() + "' usa una partícula incompatible: " + effect + ". Se aplicará el efecto seguro predeterminado.",
+                                "'" + it.id() + "' uses an unsupported particle: " + effect + ". The safe fallback will be used."));
+                    }
+                }
                 if ((ty == CType.JOINMSG || ty == CType.QUITMSG) && !it.value().contains("<player>")) {
                     line("warn", t("'" + it.id() + "' (" + ty.id + ") no incluye <player>: no se verá quién entra o sale.",
                             "'" + it.id() + "' (" + ty.id + ") has no <player>: nobody will see who joined or left."));
