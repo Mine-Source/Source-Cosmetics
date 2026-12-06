@@ -357,7 +357,8 @@ Asigna `sourcecosmetics.rank.member` al grupo MEMBER con tu plugin de permisos. 
 
 - El menú principal muestra la cabeza del jugador, progreso, rarezas, circulación total y saldo.
 - Leaderboard: ranking global y filtros por tipo; se reconstruye como máximo una vez por minuto para cada filtro.
-- Wardrobe: tres conjuntos. Click izquierdo guarda el equipamiento actual y click derecho aplica el conjunto (solo cosméticos que el jugador todavía puede usar).
+- Wardrobe: tres conjuntos en una ventana compacta de tres filas. Click izquierdo guarda el equipamiento actual y click derecho aplica el conjunto (solo cosméticos que el jugador todavía puede usar).
+- En la categoría Prefijos, el primer espacio permite mostrar/ocultar el rango; los demás espacios contienen los estilos del rango.
 - Scarcity Scout: ordena el catálogo por unidades actualmente en circulación y muestra el último serial emitido y el serial del jugador.
 - Official Cosmetic Shop: catálogo unificado con vista previa, precio, rareza y circulación.
 - Límite global de unidades por cosmético en `config.yml`:
