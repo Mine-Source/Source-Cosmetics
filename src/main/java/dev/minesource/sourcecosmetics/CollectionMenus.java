@@ -204,10 +204,10 @@ final class CollectionMenus {
                 int circulation=plugin.store().circulation(item.key());
                 int serial=plugin.store().serial(item.key());
                 long limit=plugin.getConfig().getLong("limits."+item.key(),0L);
-                List<Component> lore=List.of(rarity(item.rarity()),
+                List<Component> lore=new ArrayList<>(List.of(rarity(item.rarity()),
                         l().fmt("scout-circulation",Placeholder.unparsed("count",String.valueOf(circulation)),
                                 Placeholder.unparsed("limit",limit==0?"∞":String.valueOf(limit))),
-                        l().fmt("scout-serial",Placeholder.unparsed("serial",String.valueOf(serial))));
+                        l().fmt("scout-serial",Placeholder.unparsed("serial",String.valueOf(serial)))));
                 int playerSerial=plugin.store().of(p).serials.getOrDefault(item.key(),0);
                 if(playerSerial>0) lore.add(l().fmt("scout-your-serial",Placeholder.unparsed("serial",String.valueOf(playerSerial))));
                 gg.set(10+i,Items.of(item.icon(),plugin.cosmetics().render(item,p.getName()),lore),cl->plugin.cosmetics().preview(p,item));
