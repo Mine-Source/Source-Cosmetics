@@ -33,7 +33,7 @@ Los jugadores gastan monedas en una **tienda** (`/cosmetics`) para cambiar cómo
 
 | Tipo | Qué cambia |
 |---|---|
-| **Prefijo** | Texto antes de tu nombre, ej. `[Dragón]` |
+| **Rango / prefijo** | El nombre real del rango del servidor (MEMBER, ADMIN, etc.) con el diseño visual elegido; no se inventan rangos de fantasía |
 | **Tag** | Etiqueta junto a tu nombre |
 | **Color de nombre** | Tu nombre con color o degradado |
 | **Color de chat** | Tus mensajes con color o degradado |
@@ -88,7 +88,7 @@ Además, al equipar algo SourceCosmetics puede **avisar a otros plugins** ejecut
 
 Cada tipo tiene su archivo en `plugins/SourceCosmetics/cosmetics/`:
 
-`prefix.yml` · `tag.yml` · `namecolor.yml` · `chatcolor.yml` · `joinmsg.yml` · `quitmsg.yml` · `jointitle.yml`
+`prefix.yml` · `tag.yml` · `namecolor.yml` · `chatcolor.yml` · `joinmsg.yml` · `quitmsg.yml` · `jointitle.yml` · `particle.yml` · `arrowtrail.yml` · `glow.yml`
 
 Cada cosmético se ve así:
 
@@ -267,7 +267,9 @@ Los degradados se convierten a colores sueltos (`&#rrggbb`) en las variables nor
 | `import` | Trae datos de Source Chat 3.x |
 | `coins give\|take\|set\|balance <jugador> [n]` | Monedas internas |
 
-Un cosmético con `permission: algo.vip` es **gratis para quien tenga ese permiso** (útil para rangos).
+Un cosmético con `permission: algo.vip` solo aparece y puede usarse por quien tenga ese permiso. El permiso no lo vuelve gratuito: el precio sigue aplicándose salvo que sea 0.
+
+**Importante para los rangos:** los prefijos ya no se generan con nombres ficticios como Rookie, Pro o Dragon. Crea en `cosmetics/prefix.yml` un cosmético por cada rango real de tu servidor y usa el mismo nombre visible del grupo. Puedes ofrecer varios diseños para el mismo rango usando distintos `id`, pero todos deben mostrar el mismo nombre real y llevar el permiso de ese rango. Ejemplo:
 
 ---
 
