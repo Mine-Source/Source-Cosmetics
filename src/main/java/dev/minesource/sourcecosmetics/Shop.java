@@ -92,7 +92,9 @@ final class Shop {
     private Gui gui(Player p, String menu, Component title, int defRows, java.util.function.Consumer<Gui> renderer) {
         String custom = cfg.getString(menu + ".title", "");
         Component t = custom == null || custom.isBlank() ? title : Text.MM.deserialize(custom);
-        Gui g = new Gui(p, t, cfg.getInt(menu + ".rows", defRows), renderer)
+        int configuredRows = cfg.getInt(menu + ".rows", defRows);
+        if (menu.equals("shop")) configuredRows = Math.max(6, configuredRows);
+        Gui g = new Gui(p, t, configuredRows, renderer)
                 .background(mat(menu + ".background", Material.BLACK_STAINED_GLASS_PANE))
                 .border(mat(menu + ".border", null));
         return g;
