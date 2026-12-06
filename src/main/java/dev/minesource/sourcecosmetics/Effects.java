@@ -36,7 +36,7 @@ final class Effects implements Listener {
     void start() {
         // 4 actualizaciones por segundo: suficiente para movimiento fluido sin saturar el servidor.
         playerTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickPlayers, 5L, 5L);
-        projectileTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickProjectiles, 1L, 1L);
+        projectileTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickProjectiles, 2L, 2L);
         Bukkit.getPluginManager().registerEvents(this, plugin);
     }
 
@@ -66,7 +66,10 @@ final class Effects implements Listener {
     private Particle particle(String raw, Particle fallback) {
         if (raw == null) return fallback;
         try {
-            return Particle.valueOf(raw.trim().toUpperCase(java.util.Locale.ROOT));
+            Particle parsed = Particle.valueOf(raw.trim().toUpperCase(java.util.Locale.ROOT));
+            // El overload usado abajo solo admite partículas sin payload (Void). Evita
+            // IllegalArgumentException repetidas por DUST, ITEM, BLOCK, etc.
+            return parsed.getDataType() == Void.class ? parsed : fallback;
         } catch (IllegalArgumentException ex) {
             return fallback;
         }
@@ -75,7 +78,7 @@ final class Effects implements Listener {
     private void tickPlayers() {
         if (plugin.cosmetics() == null || !plugin.getConfig().getBoolean("effects.particles.enabled", true)) return;
         boolean animations = plugin.getConfig().getBoolean("effects.animations.enabled", true);
-        int cap = Math.max(1, Math.min(32, plugin.getConfig().getInt("effects.animations.particles-per-player", 14)));
+        int cap = Math.max(1, Math.min(24, plugin.getConfig().getInt("effects.animations.particles-per-player", 14)));
         long phase = ++animationTick;
         for (Player p : Bukkit.getOnlinePlayers()) {
             Cosmetics.Item item = plugin.cosmetics().equipped(plugin.store().of(p), CType.PARTICLE);
@@ -186,7 +189,7 @@ final class Effects implements Listener {
         if (plugin.cosmetics() == null) return;
         Cosmetics.Item item = plugin.cosmetics().equipped(plugin.store().of(shooter), CType.ARROWTRAIL);
         if (item == null) return;
-        int cap = Math.max(1, plugin.getConfig().getInt("effects.arrow-trails.max-tracked-projectiles", 512));
+        int cap = Math.max(1, Math.min(512, plugin.getConfig().getInt("effects.arrow-trails.max-tracked-projectiles", 512)));
         if (projectileTrails.size() >= cap) return;
         projectileTrails.put(arrow.getUniqueId(), new Trail(arrow, item.value()));
     }
@@ -194,7 +197,7 @@ final class Effects implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onProjectileHit(ProjectileHitEvent event) {
         Trail trail = projectileTrails.remove(event.getEntity().getUniqueId());
-        if (trail == null) return;
+        if (trail == null || !plugin.getConfig().getBoolean("effects.particles.enabled", true)) return;
         Location at = event.getEntity().getLocation();
         if (at.getWorld() == null) return;
         if (trail.particle().startsWith("anim:")) {
@@ -207,7 +210,7 @@ final class Effects implements Listener {
     }
 
     private void tickProjectiles() {
-        if (projectileTrails.isEmpty()) return;
+        if (projectileTrails.isEmpty() || !plugin.getConfig().getBoolean("effects.particles.enabled", true)) return;
         boolean animations = plugin.getConfig().getBoolean("effects.animations.enabled", true);
         long phase = animationTick;
         projectileTrails.forEach((id, trail) -> {
