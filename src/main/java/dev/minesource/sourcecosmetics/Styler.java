@@ -175,7 +175,7 @@ final class Styler {
 
     static List<String> defaults(CType t) {
         return switch (t) {
-            case PREFIX -> List.of("Rookie|0", "Pro", "Elite", "Legend", "Mythic", "Dragon");
+            case PREFIX -> List.of(); // Los prefijos deben ser los rangos reales del servidor; no generar rangos ficticios.
             case TAG -> List.of("VIP|0|#ffaa00", "MVP", "Gamer", "Rey", "Reina", "OP", "Cool", "Noob");
             case NAMECOLOR -> List.of("Verde|0|green", "Azul|300|blue", "Dorado|500|gold", "Rosa|300|pink",
                     "Arcoíris|1500|rainbow", "Fuego|900|red>gold", "Océano|900|aqua>blue", "Aurora|1200");
