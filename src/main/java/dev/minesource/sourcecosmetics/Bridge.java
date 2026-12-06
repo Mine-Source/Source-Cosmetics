@@ -137,7 +137,7 @@ final class Bridge {
                 state.displayApplied = false;
             }
             if (tab) {
-                String fmt = plugin.getConfig().getString("integration.tab-format", "<prefix><name> <tag>");
+                String fmt = java.util.Objects.toString(plugin.getConfig().getString("integration.tab-format", "<prefix><name> <tag>"), "<prefix><name> <tag>");
                 Component value = Text.MM.deserialize(fmt, TagResolver.resolver(
                         Placeholder.component("prefix", cos.slot(d, CType.PREFIX)),
                         Placeholder.component("tag", cos.slot(d, CType.TAG)),
@@ -171,7 +171,7 @@ final class Bridge {
 
     private void notifyChange(Player p) {
         var cfg = plugin.getConfig();
-        String mode = cfg.getString("integration.sourcechat-refresh", "auto").toLowerCase(Locale.ROOT).trim();
+        String mode = java.util.Objects.toString(cfg.getString("integration.sourcechat-refresh", "auto"), "auto").toLowerCase(Locale.ROOT).trim();
         boolean refresh = mode.equals("on") || (mode.equals("auto") && sourceChat());
         if (refresh) run("sourcechat refresh %player%", p);
         List<String> extra = cfg.getStringList("integration.on-change-commands");
