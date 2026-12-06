@@ -153,7 +153,6 @@ final class Shop {
                 });
             }
             gg.set(0, collections.profileHead(p), null);
-            Store.PData profile = plugin.store().of(p);
             gg.set(8, collections.leaderboardItem(p), cl -> collections.cycleLeaderboard(p, cl));
             gg.set(45, Items.of(Material.ARMOR_STAND, l().fmt("wardrobe-title"), List.of(l().fmt("wardrobe-open-hint"))), cl -> collections.openWardrobe(p));
             gg.set(47, Items.of(Material.SPYGLASS, l().fmt("scout-title"), List.of(l().fmt("scout-open-hint"))), cl -> collections.openScout(p,0));
@@ -182,6 +181,7 @@ final class Shop {
             List<Cosmetics.Item> list = c.list(type, true).stream().filter(it -> c.visibleTo(p, it)).toList();
             int[] area = slots(cfg.getString("category.items-slots", CATEGORY_AREA), slots(CATEGORY_AREA, new int[0]));
             boolean prefixToggle = type == CType.PREFIX;
+            if (prefixToggle && area.length < 2) area = slots(CATEGORY_AREA, new int[0]);
             int offset = prefixToggle ? 1 : 0;
             if (prefixToggle && area.length > 0) {
                 gg.set(area[0], Items.of(d.showPrefix ? Material.NAME_TAG : Material.BARRIER,
