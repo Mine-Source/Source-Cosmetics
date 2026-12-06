@@ -156,7 +156,7 @@ Crea un archivo en `plugins/SourceCosmetics/quick/` con el **tipo como nombre** 
 
 | Valor | Significa |
 |---|---|
-| `auto` | **Vault** si hay economía; si no, las **monedas de Source Chat** (si lo tienes con PlaceholderAPI); si no, **internas**. |
+| `auto` | **Vault** si hay una economía registrada; si no, las **monedas internas de SourceCosmetics**. No depende de SourceChat. |
 | `vault` | El dinero de tu plugin de economía (EssentialsX, CMI…). Necesita Vault. |
 | `internal` | Monedas propias: `/scosmetics coins give <jugador> <cantidad>` (también `take`, `set`, `balance`). |
 | `command` | **Cualquier otro plugin** de monedas o puntos: saldo por placeholder y cobro por comando. |
@@ -175,7 +175,7 @@ currency:
 
 `%player%` y `%amount%` se reemplazan solos. **Protección:** después de cobrar, el plugin comprueba que el saldo bajó de verdad; si no bajó, no entrega el cosmético y avisa en consola (así un comando mal escrito nunca regala cosas).
 
-Ejemplo con las monedas de Source Chat: `balance-placeholder: "%sourcechat_coins%"` y `withdraw: "sourcechat coins take %player% %amount%"` (es lo que hace `auto`).
+Si quieres conectar un sistema de puntos externo (incluidas las monedas de una instalación antigua de Source Chat), configúralo explícitamente con `type: command`, su placeholder de saldo y su comando de cobro. Así la integración nunca se activa por detectar otro plugin de chat.
 
 Símbolo: `currency.symbol` (por defecto ⛁).
 
@@ -279,7 +279,7 @@ Si tenías la tienda dentro de Source Chat 3.x, tus compras **no se pierden**:
 2. Reinicia. En la consola verás: *"Se encontraron datos de SourceChat…"*.
 3. Escribe `/scosmetics import` (puedes repetirlo sin duplicar nada).
 
-Importa tu catálogo (`plugins/SourceChat/cosmetics/*.yml`), las compras y lo equipado de cada jugador. No borra nada de Source Chat. Las **monedas** se quedan en Source Chat y la tienda las lee sola con `currency.type: auto`.
+Importa tu catálogo (`plugins/SourceChat/cosmetics/*.yml`), las compras y lo equipado de cada jugador. No borra nada de Source Chat. Si también quieres seguir usando las monedas antiguas de Source Chat, configura `currency.type: command` con `%sourcechat_coins%` y `sourcechat coins take %player% %amount%`; de lo contrario, `auto` usará Vault o las monedas internas de SourceCosmetics.
 
 ---
 
