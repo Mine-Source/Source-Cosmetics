@@ -88,6 +88,9 @@ final class Bridge {
                 p.displayName(null);
                 p.playerListName(null);
             }
+            // SourceChat mantiene una caché segura para AsyncChatEvent: hay que invalidarla
+            // cuando SourceCosmetics se desactiva y retira sus metadatos.
+            if (sourceChat()) run("sourcechat refresh %player%", p);
         }
         applied = false;
     }
