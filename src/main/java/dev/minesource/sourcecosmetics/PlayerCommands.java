@@ -71,7 +71,10 @@ final class PlayerCommands implements TabExecutor {
         }
         Store.PData d = plugin.store().of(p);
         if (c.owns(p, d, it)) {
-            c.equip(p, it);
+            if (!c.equip(p, it)) {
+                l.send(p, "cos-disabled");
+                return;
+            }
             l.send(p, "cos-equipped", Placeholder.component("item", c.render(it, p.getName())));
         } else if (buy) {
             plugin.shop().buy(p, it);
