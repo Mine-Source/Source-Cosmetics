@@ -25,23 +25,15 @@ import java.util.function.Consumer;
 
 /**
  * Catálogo de cosméticos y su lógica: comprar, equipar, quitar, renderizar.
- * Cada tipo vive en plugins/SourceCosmetics/cosmetics/&lt;tipo&gt;.yml (mismo formato que tenía SourceChat).
+ * Cada tipo vive en plugins/SourceCosmetics/cosmetics/<tipo>.yml.
  */
 final class Cosmetics {
 
     record Item(CType type, String id, String name, String value, String subtitle, long price,
                 Material icon, String rarity, String permission, boolean enabled) {
-        String key() {
-            return type.id + ":" + id;
-        }
-
-        Item withPrice(long p) {
-            return new Item(type, id, name, value, subtitle, p, icon, rarity, permission, enabled);
-        }
-
-        Item withEnabled(boolean e) {
-            return new Item(type, id, name, value, subtitle, price, icon, rarity, permission, e);
-        }
+        String key() { return type.id + ":" + id; }
+        Item withPrice(long p) { return new Item(type, id, name, value, subtitle, p, icon, rarity, permission, enabled); }
+        Item withEnabled(boolean e) { return new Item(type, id, name, value, subtitle, price, icon, rarity, permission, e); }
     }
 
     enum Result { OK, ALREADY, NOT_ENOUGH, DISABLED, SOLD_OUT }
@@ -49,9 +41,7 @@ final class Cosmetics {
     private final SourceCosmetics plugin;
     private volatile Map<CType, Map<String, Item>> items = new EnumMap<>(CType.class);
 
-    Cosmetics(SourceCosmetics plugin) {
-        this.plugin = plugin;
-    }
+    Cosmetics(SourceCosmetics plugin) { this.plugin = plugin; }
 
     // ------------------------------------------------------------ carga y guardado
 
@@ -86,21 +76,34 @@ final class Cosmetics {
             }
             m.put(t, map);
         }
+
         boolean installPolishedPack = plugin.getConfig().getBoolean("catalog.create-defaults", true)
                 && !plugin.getConfig().getBoolean("catalog.polished-pack-installed", false);
-        if (installPolishedPack) {
+        boolean installExpandedPack = plugin.getConfig().getBoolean("catalog.create-defaults", true)
+                && plugin.getConfig().getInt("catalog.pack-version", 0) < 2;
+
+        if (installPolishedPack || installExpandedPack) {
+            int added = 0;
             for (CType t : CType.values()) {
                 Map<String, Item> existing = m.getOrDefault(t, Map.of());
-                List<Item> additions = QuickSetup.build(plugin, t, Styler.defaults(t), existing.keySet());
+                List<String> lines = new ArrayList<>();
+                // Solo instalaciones que nunca recibieron el paquete anterior necesitan esos defaults.
+                if (installPolishedPack) lines.addAll(Styler.defaults(t));
+                if (installExpandedPack) lines.addAll(CatalogPack.defaults(t));
+                List<Item> additions = QuickSetup.build(plugin, t, lines, existing.keySet());
                 if (!additions.isEmpty()) {
                     Map<String, Item> merged = new LinkedHashMap<>(existing);
-                    for (Item it : additions) merged.putIfAbsent(it.id(), it);
+                    for (Item it : additions) {
+                        if (merged.putIfAbsent(it.id(), it) == null) added++;
+                    }
                     m.put(t, merged);
                     write(t, merged);
                 }
             }
-            plugin.getConfig().set("catalog.polished-pack-installed", true);
+            if (installPolishedPack) plugin.getConfig().set("catalog.polished-pack-installed", true);
+            if (installExpandedPack) plugin.getConfig().set("catalog.pack-version", 2);
             plugin.saveConfig();
+            plugin.getLogger().info("Paquete de catálogo instalado: " + added + " cosméticos nuevos.");
         }
         items = m;
     }
@@ -148,7 +151,7 @@ final class Cosmetics {
         write(t, m);
     }
 
-    /** Copia al catálogo los cosméticos de otra carpeta cosmetics/ (p. ej. la de SourceChat) que aún no existan. */
+    /** Copia al catálogo los cosméticos de otra carpeta cosmetics/ que aún no existan. */
     int importFrom(File dir) {
         int added = 0;
         for (CType t : CType.values()) {
@@ -183,9 +186,7 @@ final class Cosmetics {
         return out;
     }
 
-    Set<String> ids(CType t) {
-        return Set.copyOf(items.getOrDefault(t, Map.of()).keySet());
-    }
+    Set<String> ids(CType t) { return Set.copyOf(items.getOrDefault(t, Map.of()).keySet()); }
 
     int total() {
         int n = 0;
@@ -221,15 +222,11 @@ final class Cosmetics {
         return next;
     }
 
-    // ------------------------------------------------------------ propiedad y equipamiento
-
     boolean visibleTo(Player p, Item it) { return it.permission().isEmpty() || p.hasPermission(it.permission()); }
 
     boolean owns(Player p, Store.PData d, Item it) {
         boolean unlimitedFree = it.price() <= 0 && plugin.getConfig().getLong("limits." + it.key(), 0L) <= 0;
-        return visibleTo(p, it) && (unlimitedFree
-                || d.owned.contains(it.key())
-                || d.testing.contains(it.key()));
+        return visibleTo(p, it) && (unlimitedFree || d.owned.contains(it.key()) || d.testing.contains(it.key()));
     }
 
     Result buy(Player p, Item it) {
@@ -266,7 +263,6 @@ final class Cosmetics {
         return it != null && it.enabled() ? it : null;
     }
 
-    /** Quita lo equipado que el jugador ya no posea (permiso retirado, cosmético desactivado o borrado...). */
     void sanitize(Player p, Store.PData d) {
         for (CType t : CType.values()) {
             String id = d.equipped.get(t.id);
@@ -289,7 +285,6 @@ final class Cosmetics {
         };
     }
 
-    /** Valor MiniMessage del cosmético equipado (o null). */
     String value(Store.PData d, CType t) {
         if (t == CType.PREFIX && !d.showPrefix) return null;
         Item it = equipped(d, t);
@@ -301,20 +296,14 @@ final class Cosmetics {
         return v == null ? null : Text.SAFE.deserialize(v);
     }
 
-    /** El cosmético seguido de un espacio, o vacío. */
     Component slot(Store.PData d, CType t) {
         if (t == CType.PREFIX && !d.showPrefix) return Component.empty();
         Component c = component(d, t);
         return c == null ? Component.empty() : c.append(Component.space());
     }
 
-    String chatStyle(Store.PData d) {
-        return value(d, CType.CHATCOLOR);
-    }
-
-    String nameStyle(Store.PData d) {
-        return value(d, CType.NAMECOLOR);
-    }
+    String chatStyle(Store.PData d) { return value(d, CType.CHATCOLOR); }
+    String nameStyle(Store.PData d) { return value(d, CType.NAMECOLOR); }
 
     Component message(CType t, Player p, Store.PData d, Component name) {
         String v = value(d, t);
@@ -329,7 +318,6 @@ final class Cosmetics {
         target.showTitle(Title.title(Text.SAFE.deserialize(it.value(), pl), sub, times));
     }
 
-    /** Título de entrada: lo ve el propio jugador o todos, según titles.audience. */
     void joinTitle(Player p, Store.PData d) {
         Item it = equipped(d, CType.JOINTITLE);
         if (it == null) return;
@@ -340,7 +328,6 @@ final class Cosmetics {
         }
     }
 
-    /** Vista previa para quien está mirando la tienda. */
     void preview(Player viewer, Item it) {
         Lang l = plugin.lang();
         Component shown = render(it, viewer.getName());
