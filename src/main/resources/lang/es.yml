@@ -23,7 +23,7 @@ state-off: "<red>desactivado"
 
 type-prefix: "<gradient:#4CC9F0:#4361EE><bold>✦ RANGOS / PREFIJOS</bold></gradient>"
 type-prefix-desc: "✧ El estilo visual de tu rango real."
-type-tag: "<gradient:#F9C74F:#F9844A><bold>✦ TAGS BRILLANTES</bold></gradient>
+type-tag: "<gradient:#F9C74F:#F9844A><bold>✦ TAGS BRILLANTES</bold></gradient>"
 type-tag-desc: "✧ Etiquetas con brillo, símbolos y degradados para destacar."
 type-namecolor: "<gradient:#80FFDB:#2DC653><bold>✦ COLOR DE NOMBRE</bold></gradient>"
 type-namecolor-desc: "✧ Colores sólidos, hex y degradados."
