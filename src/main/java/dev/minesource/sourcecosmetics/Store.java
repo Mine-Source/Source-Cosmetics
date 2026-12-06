@@ -108,6 +108,12 @@ final class Store {
         return count;
     }
 
+    int serial(String cosmeticKey) {
+        int highest = 0;
+        for (PData data : map.values()) highest = Math.max(highest, data.serials.getOrDefault(cosmeticKey, 0));
+        return highest;
+    }
+
     // ------------------------------------------------------------ persistencia
 
     void load() {
