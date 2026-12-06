@@ -278,7 +278,11 @@ final class Shop {
             l().send(p, "cos-unequipped");
             g.render();
         } else if (c.owns(p, d, it)) {
-            c.equip(p, it);
+            if (!c.equip(p, it)) {
+                l().send(p, "cos-disabled");
+                g.render();
+                return;
+            }
             sound(p, "equip");
             l().send(p, "cos-equipped", Placeholder.component("item", c.render(it, p.getName())));
             g.render();
@@ -314,6 +318,11 @@ final class Shop {
         Cosmetics c = plugin.cosmetics();
         if (c == null) {
             l().send(p, "module-disabled");
+            return;
+        }
+        it = c.get(it.type(), it.id());
+        if (it == null || !it.enabled()) {
+            l().send(p, "cos-disabled");
             return;
         }
         Component shown = c.render(it, p.getName());
