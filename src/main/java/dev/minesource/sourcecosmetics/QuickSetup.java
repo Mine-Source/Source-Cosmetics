@@ -174,7 +174,7 @@ final class QuickSetup {
         Cosmetics c = plugin.cosmetics();
         if (c == null) return -1;
         List<Cosmetics.Item> built = build(plugin, type, lines, c.ids(type));
-        if (!built.isEmpty()) c.addAll(type, built);
+        if (!built.isEmpty() && !c.addAll(type, built)) return -1;
         return built.size();
     }
 
