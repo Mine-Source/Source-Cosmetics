@@ -99,7 +99,6 @@ final class Bridge {
     void clearAll() {
         for (Player p : Bukkit.getOnlinePlayers()) {
             clear(p);
-            restoreNames(p);
             // SourceChat mantiene una caché segura para AsyncChatEvent: hay que invalidarla
             // cuando SourceCosmetics se desactiva y retira sus metadatos.
             if (sourceChat()) run("sourcechat refresh %player%", p);
