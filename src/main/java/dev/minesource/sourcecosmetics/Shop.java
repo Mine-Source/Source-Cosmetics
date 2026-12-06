@@ -306,6 +306,7 @@ final class Shop {
             }
             case ALREADY -> l().send(p, "cos-already");
             case DISABLED -> l().send(p, "cos-disabled");
+            case SOLD_OUT -> l().send(p, "cos-sold-out");
         }
     }
 }
