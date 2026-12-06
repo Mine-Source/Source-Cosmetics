@@ -104,7 +104,7 @@ final class CatalogPack {
                 for (int i = 0; i < PALETTES.length; i++) {
                     for (int v = 0; v < COLOR_FORMS.length; v++) {
                         String name = MOTIFS[i] + " · " + COLOR_FORMS[v] + " " + String.format("%02d", v + 1);
-                        String[] pair = PALETTES[(i + v) % PALETTES.length];
+                        String[] pair = {PALETTES[i][0], PALETTES[(i + v + 1) % PALETTES.length][1]};
                         long price = 300L + ((i * 37L + v * 53L) % 900L);
                         out.add(name + " | " + price + " | " + pair[0] + " > " + pair[1]);
                     }
@@ -137,8 +137,9 @@ final class CatalogPack {
     }
 
     private static String colorFor(int seed) {
-        String[] pair = PALETTES[Math.floorMod(seed, PALETTES.length)];
-        return pair[0] + " > " + pair[1];
+        int first = Math.floorMod(seed, PALETTES.length);
+        int second = Math.floorMod(seed / PALETTES.length + first + 1, PALETTES.length);
+        return PALETTES[first][0] + " > " + PALETTES[second][1];
     }
 
     static int total() {
