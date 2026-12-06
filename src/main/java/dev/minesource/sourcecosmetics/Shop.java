@@ -245,7 +245,7 @@ final class Shop {
         else lore.add(l().fmt("menu-cos-price", Placeholder.unparsed("price", plugin.money().fmt(it.price()))));
         lore.add(Component.empty());
         lore.addAll(l().lines(eq ? "menu-cos-hint-unequip" : owns ? "menu-cos-hint-equip" : "menu-cos-hint-buy"));
-        return Items.glow(Items.of(it.icon(), c.render(it, p.getName()), lore), eq);
+        return Items.glow(Items.of(it.icon(), c.render(it, p.getName()), lore), eq || it.type() == CType.TAG);
     }
 
     private void clickCosmetic(Gui g, Player p, CType type, int pg, Cosmetics.Item it, ClickType click) {
