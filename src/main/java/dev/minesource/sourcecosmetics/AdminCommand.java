@@ -115,6 +115,10 @@ final class AdminCommand implements TabExecutor {
             return;
         }
         String id = Styler.slug(a[2]);
+        if (id.isBlank() || plugin.cosmetics().get(t, id) != null) {
+            l().send(s, "cos-unknown");
+            return;
+        }
         String value = String.join(" ", Arrays.copyOfRange(a, 4, a.length));
         String sub = "";
         if (t == CType.JOINTITLE && value.contains(";")) {
@@ -124,6 +128,7 @@ final class AdminCommand implements TabExecutor {
         }
         try {
             Text.STRICT.deserialize(value, Placeholder.unparsed("player", "x"));
+            if (!sub.isEmpty()) Text.STRICT.deserialize(sub, Placeholder.unparsed("player", "x"));
         } catch (RuntimeException ex) {
             l().send(s, "cosa-invalid-format");
             return;
