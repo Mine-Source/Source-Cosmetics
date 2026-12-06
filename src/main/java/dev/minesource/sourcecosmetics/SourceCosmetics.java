@@ -105,15 +105,25 @@ public final class SourceCosmetics extends JavaPlugin {
         lang.load();
         shop.load();
         quick.stop();
+        Cosmetics refreshed = cosmetics == null ? new Cosmetics(this) : cosmetics;
         try {
-            cosmetics.load();
+            refreshed.load();
+            cosmetics = refreshed;
         } catch (RuntimeException ex) {
             getLogger().severe("No se pudo recargar el catálogo: " + ex);
+            // Si el catálogo nunca llegó a cargar, no continuar con un objeto nulo ni
+            // dejar que el refresco de jugadores provoque otra excepción.
+            if (cosmetics == null) {
+                quick.stop();
+                return;
+            }
         }
         quick.start();
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            cosmetics.sanitize(p, store.of(p));
-            bridge.refresh(p);
+        if (cosmetics != null) {
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                cosmetics.sanitize(p, store.of(p));
+                bridge.refresh(p);
+            }
         }
     }
 
