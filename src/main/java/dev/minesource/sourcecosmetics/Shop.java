@@ -17,14 +17,16 @@ import java.util.Locale;
 /** Tienda: categorías, catálogo con páginas y confirmación de compra. El diseño se edita en menus.yml. */
 final class Shop {
 
-    private static final int[] TYPE_SLOTS = {10, 12, 14, 16, 20, 22, 24};
+    private static final int[] TYPE_SLOTS = {10, 12, 14, 16, 19, 21, 23, 25, 28, 30};
     private static final String CATEGORY_AREA = "10-16,19-25,28-34,37-43";
 
     private final SourceCosmetics plugin;
     private YamlConfiguration cfg = new YamlConfiguration();
+    private final CollectionMenus collections;
 
     Shop(SourceCosmetics plugin) {
         this.plugin = plugin;
+        this.collections = new CollectionMenus(plugin);
     }
 
     void load() {
@@ -126,12 +128,12 @@ final class Shop {
             l().send(p, "module-disabled");
             return;
         }
-        Gui g = gui(p, "shop", l().fmt("menu-shop-title"), 5, gg -> {
+        Gui g = gui(p, "shop", l().fmt("menu-shop-title"), 6, gg -> {
             Store.PData d = plugin.store().of(p);
             CType[] types = CType.values();
             for (int i = 0; i < types.length; i++) {
                 CType ty = types[i];
-                List<Cosmetics.Item> list = c.list(ty, true);
+                List<Cosmetics.Item> list = c.list(ty, true).stream().filter(it -> c.visibleTo(p, it)).toList();
                 long owned = list.stream().filter(it -> c.owns(p, d, it)).count();
                 Cosmetics.Item eq = c.equipped(d, ty);
                 List<Component> lore = new ArrayList<>(l().lines("type-" + ty.id + "-desc"));
@@ -148,10 +150,22 @@ final class Shop {
                     openCategory(p, ty, 0);
                 });
             }
-            gg.set(slot("shop.balance-slot", 4), button(Material.GOLD_INGOT, "menu-balance",
-                    Placeholder.unparsed("coins", plugin.money().fmt(plugin.money().balance(p)))), null);
+            gg.set(4, collections.profileHead(p), null);
+            Store.PData profile = plugin.store().of(p);
+            gg.set(42, Items.of(profile.showPrefix ? Material.NAME_TAG : Material.BARRIER,
+                    l().fmt(profile.showPrefix ? "prefix-visible" : "prefix-hidden"),
+                    List.of(l().fmt("prefix-toggle-hint"))), cl -> {
+                profile.showPrefix = !profile.showPrefix;
+                plugin.store().touch();
+                plugin.bridge().refresh(p);
+                openShop(p);
+            });
+            gg.set(45, Items.of(Material.WRITABLE_BOOK, l().fmt("leaderboard-title"), List.of(l().fmt("leaderboard-open-hint"))), cl -> collections.openLeaderboard(p,0));
+            gg.set(47, Items.of(Material.ARMOR_STAND, l().fmt("wardrobe-title"), List.of(l().fmt("wardrobe-open-hint"))), cl -> collections.openWardrobe(p));
+            gg.set(49, Items.of(Material.SPYGLASS, l().fmt("scout-title"), List.of(l().fmt("scout-open-hint"))), cl -> collections.openScout(p,0));
+            gg.set(51, Items.of(Material.EMERALD, l().fmt("official-shop-title"), List.of(l().fmt("official-shop-hint"))), cl -> collections.openOfficialShop(p,0));
             String back = backCommand();
-            gg.set(slot("shop.back-slot", 40), back.isEmpty()
+            gg.set(53, back.isEmpty()
                     ? Items.of(Material.BARRIER, l().fmt("menu-close"), null)
                     : Items.of(Material.ARROW, l().fmt("menu-back"), null), cl -> {
                 sound(p, "click");
@@ -171,7 +185,7 @@ final class Shop {
         Component title = l().fmt("menu-cat-title", Placeholder.unparsed("type", Styler.plain(l().raw("type-" + type.id), 30)));
         Gui g = gui(p, "category", title, 6, gg -> {
             Store.PData d = plugin.store().of(p);
-            List<Cosmetics.Item> list = c.list(type, true);
+            List<Cosmetics.Item> list = c.list(type, true).stream().filter(it -> c.visibleTo(p, it)).toList();
             int[] area = slots(cfg.getString("category.items-slots", CATEGORY_AREA), slots(CATEGORY_AREA, new int[0]));
             int per = Math.max(1, area.length);
             int pages = Math.max(1, (list.size() + per - 1) / per);
@@ -212,6 +226,9 @@ final class Shop {
         boolean owns = c.owns(p, d, it);
         List<Component> lore = new ArrayList<>();
         lore.add(l().fmt("rarity-" + it.rarity()));
+        lore.add(l().fmt("scout-circulation", Placeholder.unparsed("count", String.valueOf(plugin.store().circulation(it.key()))), Placeholder.unparsed("limit", plugin.getConfig().getLong("limits." + it.key(), 0L) == 0 ? "∞" : String.valueOf(plugin.getConfig().getLong("limits." + it.key())))));
+        int serial = plugin.store().serial(it.key());
+        if (serial > 0) lore.add(l().fmt("scout-serial", Placeholder.unparsed("serial", String.valueOf(serial))));
         lore.add(Component.empty());
         if (eq) lore.add(l().fmt("menu-cos-equipped"));
         else if (owns) lore.add(l().fmt("menu-cos-owned"));
