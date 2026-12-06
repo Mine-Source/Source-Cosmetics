@@ -92,6 +92,15 @@ final class CatalogPack {
 
     private CatalogPack() {}
 
+    /** Nombres del paquete anterior, usados solo para migrar sin romper IDs ni compras. */
+    static List<String> legacyTagDefaults() {
+        List<String> out = new ArrayList<>();
+        for (String motif : MOTIFS) for (String form : TAG_FORMS) {
+            out.add("✦ " + motif + " " + form + " ✦ | 450 | " + colorFor(out.size()));
+        }
+        return List.copyOf(out);
+    }
+
     static List<String> defaults(CType type) {
         List<String> out = new ArrayList<>();
         switch (type) {
