@@ -103,6 +103,10 @@ final class Shop {
         return g;
     }
 
+    void clearPlayer(java.util.UUID playerId) {
+        collections.clearPlayer(playerId);
+    }
+
     private Lang l() {
         return plugin.lang();
     }
