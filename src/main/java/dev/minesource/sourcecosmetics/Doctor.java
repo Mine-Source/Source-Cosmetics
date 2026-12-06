@@ -101,6 +101,10 @@ final class Doctor {
         if (plugin.money().mode() == Money.Mode.INTERNAL) {
             line("warn", t("Usas monedas internas: dalas con /scosmetics coins give <jugador> <cantidad> o instala Vault + un plugin de economía.",
                     "You use internal coins: give them with /scosmetics coins give <player> <amount> or install Vault + an economy plugin."));
+        } else if (plugin.money().mode() == Money.Mode.COMMAND
+                && plugin.getConfig().getString("currency.command.deposit", "").isBlank()) {
+            line("warn", t("Moneda por comandos sin currency.command.deposit: si el comando de cobro retira una cantidad incorrecta, no habrá reembolso automático.",
+                    "Command currency has no currency.command.deposit: if the withdrawal command deducts the wrong amount, automatic refund is unavailable."));
         }
     }
 
