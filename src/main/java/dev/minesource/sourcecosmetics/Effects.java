@@ -66,6 +66,7 @@ final class Effects implements Listener {
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (Boolean.TRUE.equals(appliedGlow.remove(p.getUniqueId()))) p.setGlowing(false);
         }
+        appliedGlow.clear();
         projectileTrails.clear();
     }
 
@@ -201,8 +202,15 @@ final class Effects implements Listener {
         world.spawnParticle(particle, origin.clone().add(x, y, z), 1, 0, 0, 0, 0);
     }
 
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerQuit(org.bukkit.event.player.PlayerQuitEvent event) {
+        // El estado visual del jugador desaparece con la entidad; no retener UUIDs offline.
+        appliedGlow.remove(event.getPlayer().getUniqueId());
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onProjectileLaunch(ProjectileLaunchEvent event) {
+        if (!plugin.getConfig().getBoolean("effects.particles.enabled", true)) return;
         Projectile projectile = event.getEntity();
         if (!(projectile instanceof AbstractArrow arrow)) return;
         if (!(arrow.getShooter() instanceof Player shooter)) return;
@@ -230,7 +238,11 @@ final class Effects implements Listener {
     }
 
     private void tickProjectiles() {
-        if (projectileTrails.isEmpty() || !plugin.getConfig().getBoolean("effects.particles.enabled", true)) return;
+        if (projectileTrails.isEmpty()) return;
+        if (!plugin.getConfig().getBoolean("effects.particles.enabled", true)) {
+            projectileTrails.clear();
+            return;
+        }
         boolean animations = plugin.getConfig().getBoolean("effects.animations.enabled", true);
         long phase = animationTick;
         projectileTrails.forEach((id, trail) -> {
