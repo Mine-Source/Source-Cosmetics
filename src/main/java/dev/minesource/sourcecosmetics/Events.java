@@ -50,7 +50,7 @@ final class Events implements Listener {
         Player p = e.getPlayer();
         try {
             Store.PData d = plugin.store().of(p);
-            d.name = p.getName();
+            if (!p.getName().equals(d.name)) { d.name = p.getName(); plugin.store().touch(); }
             cos.sanitize(p, d);
             plugin.bridge().refresh(p);
         } catch (RuntimeException ex) {
