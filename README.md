@@ -53,7 +53,7 @@ SourceCosmetics **no es un plugin de chat**: es la tienda. Se entiende con tu pl
 4. Reinicia el servidor. Se crea la carpeta `plugins/SourceCosmetics/` con todo lo necesario y unos cosméticos de ejemplo.
 5. Escribe en el juego `/scosmetics check`: te dice, en verde/amarillo/rojo, si todo está bien y cómo arreglar lo que no.
 
- > Si usas **Source Chat** (el otro plugin de Mine Source), no tienes que hacer nada más: se reconocen solos. La integración es opcional y se realiza mediante metadatos del jugador; ninguno de los dos plugins necesita al otro para arrancar. Puedes instalar, actualizar o quitar cualquiera de ellos sin crear una dependencia obligatoria.
+> Si usas **Source Chat** (el otro plugin de Mine Source), no tienes que hacer nada más: se reconocen solos. La integración es opcional y se realiza mediante metadatos del jugador; ninguno de los dos plugins necesita al otro para arrancar. Puedes instalar, actualizar o quitar cualquiera de ellos sin crear una dependencia obligatoria.
 
 ---
 
