@@ -130,8 +130,12 @@ final class Store {
     }
 
     void touch() {
-        revision.incrementAndGet();
-        dirty.set(true);
+        // Serializa la invalidación con la sustitución del archivo para cerrar la carrera
+        // entre el último chequeo de revisión y el movimiento atómico.
+        synchronized (writeLock) {
+            revision.incrementAndGet();
+            dirty.set(true);
+        }
     }
 
     void flush() {
