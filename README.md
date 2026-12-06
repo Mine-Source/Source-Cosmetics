@@ -53,7 +53,7 @@ SourceCosmetics **no es un plugin de chat**: es la tienda. Se entiende con tu pl
 4. Reinicia el servidor. Se crea la carpeta `plugins/SourceCosmetics/` con todo lo necesario y unos cosméticos de ejemplo.
 5. Escribe en el juego `/scosmetics check`: te dice, en verde/amarillo/rojo, si todo está bien y cómo arreglar lo que no.
 
-> Si usas **Source Chat** (el otro plugin de Mine Source), no tienes que hacer nada más: se reconocen solos.
+> Si usas **Source Chat** (el otro plugin de Mine Source), no tienes que hacer nada más: se reconocen solos. La integración es opcional y se realiza mediante metadatos del jugador; ninguno de los dos plugins necesita al otro para arrancar. Puedes instalar, actualizar o quitar cualquiera de ellos sin crear una dependencia obligatoria.
 
 ---
 
@@ -74,7 +74,7 @@ SourceCosmetics **publica** lo que cada jugador lleva puesto de tres formas a la
 
 | Si usas… | Qué pasa |
 |---|---|
-| **Source Chat** | Todo automático: él muestra prefijos, tags, colores, mensajes de entrada/salida y tab. No tocas nada. |
+| **Source Chat** | Todo automático: él muestra prefijos, tags, colores, mensajes de entrada/salida y tab. No tocas nada. Ambos plugins se cargan de forma independiente; si Source Chat no está instalado, SourceCosmetics sigue funcionando con sus propias opciones. |
 | **Otro plugin de chat con PlaceholderAPI** | En su formato de chat escribe `%sourcecosmetics_prefix%` y `%sourcecosmetics_tag%` (ver sección 10). Casi todos los plugins de chat aceptan placeholders de PlaceholderAPI; mira la guía del tuyo para saber dónde se escriben. |
 | **Ningún plugin de chat** | Activa `integration.chat-format: on` en `config.yml` y SourceCosmetics pone prefijo y tag en el chat por sí mismo. El color de nombre, tab y mensajes de entrada/salida ya los aplica solo. |
 

@@ -123,14 +123,54 @@ final class Events implements Listener {
     public void onChat(AsyncChatEvent e) {
         Cosmetics cos = plugin.cosmetics();
         if (cos == null) return;
+        // Si SourceChat está a cargo del chat, SourceCosmetics solo publica metadatos.
+        boolean ownChatColor = plugin.bridge().own("chat-color");
+        boolean ownChatFormat = plugin.bridge().own("chat-format");
+        if (!ownChatColor && !ownChatFormat) return;
+
+        if (!Bukkit.isPrimaryThread()) {
+            java.util.concurrent.Future<?> task;
+            try {
+                task = Bukkit.getScheduler().callSyncMethod(plugin, () -> {
+                    if (!e.isCancelled()) handleOwnChat(e, ownChatColor, ownChatFormat);
+                    return null;
+                });
+            } catch (RuntimeException ex) {
+                e.setCancelled(true);
+                plugin.getLogger().warning("No se pudo programar el procesamiento del chat: " + ex.getMessage());
+                return;
+            }
+            try {
+                task.get(5, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                task.cancel(false);
+                e.setCancelled(true);
+                plugin.getLogger().warning("Se interrumpió el procesamiento del chat de SourceCosmetics.");
+            } catch (java.util.concurrent.TimeoutException ex) {
+                task.cancel(false);
+                e.setCancelled(true);
+                plugin.getLogger().warning("Tiempo agotado al procesar chat; mensaje cancelado por seguridad.");
+            } catch (java.util.concurrent.ExecutionException | java.util.concurrent.CancellationException ex) {
+                e.setCancelled(true);
+                plugin.getLogger().warning("No se pudo procesar el chat: " + ex.getMessage());
+            }
+            return;
+        }
+        handleOwnChat(e, ownChatColor, ownChatFormat);
+    }
+
+    private void handleOwnChat(AsyncChatEvent e, boolean ownChatColor, boolean ownChatFormat) {
+        Cosmetics cos = plugin.cosmetics();
+        if (cos == null) return;
         Player p = e.getPlayer();
         Store.PData d = plugin.store().of(p);
         try {
-            if (plugin.bridge().own("chat-color")) {
+            if (ownChatColor) {
                 String style = cos.chatStyle(d);
                 if (style != null) e.message(Text.SAFE.deserialize(style + Text.MM.escapeTags(PLAIN.serialize(e.message()))));
             }
-            if (plugin.bridge().own("chat-format")) {
+            if (ownChatFormat) {
                 final Component prefix = cos.slot(d, CType.PREFIX);
                 final Component tag = cos.slot(d, CType.TAG);
                 final String fmt = plugin.getConfig().getString("integration.chat-format-text", "<prefix><tag><name><dark_gray> › <white><message>");
