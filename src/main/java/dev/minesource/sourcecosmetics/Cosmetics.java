@@ -224,7 +224,7 @@ final class Cosmetics {
         if (limit > 0 && circulation >= limit) return Result.SOLD_OUT;
         if (!plugin.money().withdraw(p, it.price())) return Result.NOT_ENOUGH;
         d.owned.add(it.key());
-        d.serials.putIfAbsent(it.key(), plugin.store().serial(it.key()) + 1);
+        d.serials.put(it.key(), plugin.store().serial(it.key()) + 1);
         d.name = p.getName();
         plugin.store().touch();
         return Result.OK;
