@@ -268,9 +268,10 @@ final class QuickSetup {
                 ES: Crea aquí un archivo .txt cuyo nombre sea el tipo (tags.txt, prefixes.txt, namecolor.txt,
                     chatcolor.txt, joinmsg.txt, quitmsg.txt, jointitle.txt) con UN nombre por línea.
                     SourceCosmetics lo convierte solo en cosméticos con colores, degradados, adornos y precios,
-                    y mueve el archivo a la carpeta "procesado".
+                    y mueve el archivo a la carpeta "procesado". Límite: 1 MiB y 1.000 entradas por archivo.
                 EN: Drop a .txt file here named after the type (see above) with ONE name per line.
                     SourceCosmetics turns it into cosmetics automatically and archives the file in "procesado".
+                    Limit: 1 MiB and 1,000 entries per file.
 
                 Formato de línea / Line format (todo opcional / all optional):
                     Nombre | precio | colores | rareza
