@@ -326,7 +326,7 @@ for (MetadataValue v : player.getMetadata("sourcecosmetics:prefix")) { String mi
 
 ## 16. Límites conocidos y glosario
 
-**Límites:** el color de nombre y el tab propios usan el nombre visible estándar (otros plugins de tab pueden pisarlos: usa `off` y los placeholders). No hay cosméticos de partículas ni de ítems. Un solo idioma por servidor (`language:`).
+**Límites:** el color de nombre y el tab propios usan el nombre visible estándar (otros plugins de tab pueden pisarlos: usa `off` y los placeholders). Las estelas se aplican a flechas/proyectiles de tipo `AbstractArrow`; el glow integrado es el contorno vanilla blanco. Un solo idioma por servidor (`language:`).
 
 | Palabra | Significa |
 |---|---|
