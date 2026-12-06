@@ -32,13 +32,16 @@ final class Store {
     static final class PData {
         final Set<String> owned = ConcurrentHashMap.newKeySet();
         final Map<String, String> equipped = new ConcurrentHashMap<>();
+        final Map<String, Map<String, String>> loadouts = new ConcurrentHashMap<>();
+        final Map<String, Integer> serials = new ConcurrentHashMap<>();
+        volatile boolean showPrefix = true;
         /** Probados por un admin sin comprar (no se guardan). */
         final Set<String> testing = ConcurrentHashMap.newKeySet();
         volatile long coins;
         volatile String name;
 
         boolean isDefault() {
-            return owned.isEmpty() && equipped.isEmpty() && coins == 0 && name == null;
+            return owned.isEmpty() && equipped.isEmpty() && loadouts.isEmpty() && serials.isEmpty() && showPrefix && coins == 0 && name == null;
         }
     }
 
@@ -95,6 +98,22 @@ final class Store {
         return map.size();
     }
 
+    Map<UUID, PData> snapshot() {
+        return Map.copyOf(map);
+    }
+
+    int circulation(String cosmeticKey) {
+        int count = 0;
+        for (PData data : map.values()) if (data.owned.contains(cosmeticKey)) count++;
+        return count;
+    }
+
+    int serial(String cosmeticKey) {
+        int highest = 0;
+        for (PData data : map.values()) highest = Math.max(highest, data.serials.getOrDefault(cosmeticKey, 0));
+        return highest;
+    }
+
     // ------------------------------------------------------------ persistencia
 
     void load() {
@@ -111,6 +130,17 @@ final class Store {
                 p.name = c.getString("name");
                 p.coins = Math.max(0, c.getLong("coins", 0L));
                 p.owned.addAll(c.getStringList("owned"));
+                p.showPrefix = c.getBoolean("show-prefix", true);
+                ConfigurationSection serials = c.getConfigurationSection("serials");
+                if (serials != null) for (String key2 : serials.getKeys(false)) p.serials.put(key2, Math.max(1, serials.getInt(key2, 1)));
+                ConfigurationSection loadouts = c.getConfigurationSection("loadouts");
+                if (loadouts != null) for (String set : loadouts.getKeys(false)) {
+                    ConfigurationSection setSection = loadouts.getConfigurationSection(set);
+                    if (setSection == null) continue;
+                    Map<String, String> saved = new ConcurrentHashMap<>();
+                    for (String type : setSection.getKeys(false)) { String value = setSection.getString(type); if (value != null) saved.put(type, value); }
+                    p.loadouts.put(set, saved);
+                }
                 ConfigurationSection eq = c.getConfigurationSection("equipped");
                 if (eq != null) {
                     for (String t : eq.getKeys(false)) {
@@ -161,6 +191,9 @@ final class Store {
             if (p.name != null) y.set(b + "name", p.name);
             if (p.coins != 0) y.set(b + "coins", p.coins);
             if (!p.owned.isEmpty()) y.set(b + "owned", p.owned.stream().sorted().toList());
+            if (!p.showPrefix) y.set(b + "show-prefix", false);
+            p.serials.forEach((key, serial) -> y.set(b + "serials." + key, serial));
+            p.loadouts.forEach((set, values) -> values.forEach((type, value) -> y.set(b + "loadouts." + set + "." + type, value)));
             p.equipped.forEach((t, v) -> y.set(b + "equipped." + t, v));
         });
         return y.saveToString();

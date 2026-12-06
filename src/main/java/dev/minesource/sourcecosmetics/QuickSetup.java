@@ -86,7 +86,7 @@ final class QuickSetup {
             if (rarity == null) rarity = Styler.autoRarity(h);
             long cost = price != null ? Math.min(1_000_000_000L, price)
                     : Math.min(1_000_000_000L, base * (long) Styler.multiplier(rarity));
-            boolean bold = rarity.equals("epic") || rarity.equals("legendary");
+            boolean bold = rarity.equals("epic") || rarity.equals("legendary") || rarity.equals("mythic");
             Styler.Spec sp = Styler.spec(colors, seed);
 
             String name = text;
@@ -106,6 +106,24 @@ final class QuickSetup {
                 case CHATCOLOR -> {
                     value = sp.open();
                     icon = Styler.dye(sp.hex());
+                }
+                case PARTICLE, ARROWTRAIL -> {
+                    name = Styler.plain(text, 28);
+                    value = switch (text.toLowerCase(Locale.ROOT).replace(" ", "_")) {
+                        case "spark", "sparkle", "end_rod" -> "END_ROD";
+                        case "soul_fire", "soul_fire_flame" -> "SOUL_FIRE_FLAME";
+                        case "flame", "fire" -> "FLAME";
+                        case "heart" -> "HEART";
+                        case "note", "musical" -> "NOTE";
+                        case "portal", "ender" -> "PORTAL";
+                        default -> text.toUpperCase(Locale.ROOT).replace(" ", "_");
+                    };
+                    icon = type == CType.ARROWTRAIL ? Material.ARROW : Material.FIREWORK_STAR;
+                }
+                case GLOW -> {
+                    name = Styler.plain(text, 28);
+                    value = "WHITE";
+                    icon = Material.GLOW_INK_SAC;
                 }
                 case JOINMSG, QUITMSG -> {
                     name = Styler.plain(text, 28);

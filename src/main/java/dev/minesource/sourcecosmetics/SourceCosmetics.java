@@ -21,11 +21,13 @@ public final class SourceCosmetics extends JavaPlugin {
     private QuickSetup quick;
     private Events events;
     private CosmeticsExpansion expansion;
+    private Effects effects;
     private boolean papi;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        migrateLegacyChatFormats();
         papi = Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI");
         lang = new Lang(this);
         lang.load();
@@ -45,11 +47,13 @@ public final class SourceCosmetics extends JavaPlugin {
         }
         quick = new QuickSetup(this);
         events = new Events(this);
+        effects = new Effects(this);
+        effects.start();
         getServer().getPluginManager().registerEvents(events, this);
         getServer().getPluginManager().registerEvents(new MenuListener(), this);
 
         PlayerCommands pc = new PlayerCommands(this);
-        for (String c : new String[]{"cosmetics", "chatcolor", "namecolor", "prefix", "tag", "joinmsg", "quitmsg", "jointitle"}) bind(pc, c);
+        for (String c : new String[]{"cosmetics", "chatcolor", "namecolor", "prefix", "tag", "joinmsg", "quitmsg", "jointitle", "particle", "arrowtrail", "glow"}) bind(pc, c);
         bind(new AdminCommand(this), "sourcecosmetics");
 
         if (papi) {
@@ -78,6 +82,7 @@ public final class SourceCosmetics extends JavaPlugin {
     @Override
     public void onDisable() {
         if (quick != null) quick.stop();
+        if (effects != null) effects.stop();
         if (bridge != null) bridge.clearAll();
         if (expansion != null) {
             try {
@@ -87,6 +92,20 @@ public final class SourceCosmetics extends JavaPlugin {
             }
         }
         if (store != null) store.saveNow();
+    }
+
+    /** Migra los formatos predeterminados antiguos sin pisar formatos personalizados. */
+    private void migrateLegacyChatFormats() {
+        boolean changed = false;
+        if ("<prefix><tag><name>".equals(getConfig().getString("integration.tab-format"))) {
+            getConfig().set("integration.tab-format", "<prefix><name> <tag>");
+            changed = true;
+        }
+        if ("<prefix><tag><name><dark_gray> › <white><message>".equals(getConfig().getString("integration.chat-format-text"))) {
+            getConfig().set("integration.chat-format-text", "<prefix><name> <tag><dark_gray> › <white><message>");
+            changed = true;
+        }
+        if (changed) saveConfig();
     }
 
     private void bind(TabExecutor ex, String name) {
@@ -102,6 +121,7 @@ public final class SourceCosmetics extends JavaPlugin {
     /** Recarga config, idioma, menús y catálogo sin reiniciar. */
     void reload() {
         reloadConfig();
+        migrateLegacyChatFormats();
         lang.load();
         shop.load();
         quick.stop();
@@ -162,4 +182,6 @@ public final class SourceCosmetics extends JavaPlugin {
     Events events() {
         return events;
     }
+
+    Effects effects() { return effects; }
 }

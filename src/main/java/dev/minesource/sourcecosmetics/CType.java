@@ -12,7 +12,10 @@ enum CType {
     CHATCOLOR("chatcolor", Material.WHITE_DYE, false, "chatcolor", "chatcolors", "colorchat", "colorchats", "color", "colors", "colores"),
     JOINMSG("joinmsg", Material.OAK_DOOR, true, "joinmsg", "join", "welcome", "bienvenida", "bienvenidas", "entrada"),
     QUITMSG("quitmsg", Material.IRON_DOOR, true, "quitmsg", "quit", "leave", "farewell", "despedida", "despedidas", "salida"),
-    JOINTITLE("jointitle", Material.ENCHANTED_BOOK, true, "jointitle", "title", "titles", "titulo", "titulos", "títulos");
+    JOINTITLE("jointitle", Material.ENCHANTED_BOOK, true, "jointitle", "title", "titles", "titulo", "titulos", "títulos"),
+    PARTICLE("particle", Material.FIREWORK_STAR, false, "particle", "particles", "particula", "particulas", "partículas"),
+    ARROWTRAIL("arrowtrail", Material.ARROW, false, "arrowtrail", "arrowtrails", "trail", "trails", "estela", "estelas"),
+    GLOW("glow", Material.GLOW_INK_SAC, false, "glow", "glows", "brillo", "brillos");
 
     final String id;
     final Material icon;

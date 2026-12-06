@@ -36,11 +36,11 @@ titles:
 integration:
   display-name: auto            # color de nombre en el nombre visible del jugador
   tab: auto                     # prefijo/tag/color de nombre en la lista de jugadores (tab)
-  tab-format: "<prefix><tag><name>"
+  tab-format: "<prefix><name> <tag>"
   join-quit: auto               # mensajes de entrada/salida equipados
   chat-color: auto              # color de chat equipado (se aplica al texto del mensaje)
   chat-format: off              # formato de chat propio con prefijo y tag. Actívalo (on) SOLO si no usas ningún plugin de chat
-  chat-format-text: "<prefix><tag><name><dark_gray> › <white><message>"
+  chat-format-text: "<prefix><name> <tag><dark_gray> › <white><message>"
   sourcechat-refresh: auto      # auto = avisa a SourceChat al cambiar (comando "sourcechat refresh") · on · off
   on-change-commands: []        # comandos de consola al cambiar algo, ej: ["tabreload", "lp user %player% info"]
 
@@ -49,6 +49,16 @@ quick:
   base-price: 250               # precio común; rare x2, epic x4, legendary x8
   small-caps: false             # tags en ꜱᴍᴀʟʟ ᴄᴀᴘꜱ
   auto-scan-seconds: 30         # cada cuánto busca archivos nuevos en quick/ (0 = nunca)
+
+limits: {}                      # opcional: "tipo:id": máximo de unidades en circulación; 0 = ilimitado
+
+effects:
+  particles:
+    enabled: true
+  arrow-trails:
+    max-tracked-projectiles: 512
+  glow:
+    enabled: true                # brillo vanilla blanco; evita alterar equipos/scoreboards de otros plugins
 
 catalog:
   create-defaults: true         # en el primer arranque crea cosméticos de ejemplo

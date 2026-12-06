@@ -333,3 +333,40 @@ for (MetadataValue v : player.getMetadata("sourcecosmetics:prefix")) { String mi
 | **Placeholder** | Variable como `%sourcecosmetics_prefix%` que otro plugin reemplaza |
 | **Metadato** | Dato que un plugin deja "pegado" al jugador para que otros lo lean |
 | **Vault** | Puente que permite a los plugins usar el dinero de tu plugin de economía |
+
+## Colección y cosméticos avanzados (actualización)
+
+- El chat/tab usa el orden `<prefix><name> <tag>`: prefijo antes del nombre y tag después. El jugador puede ocultar su prefijo desde el menú.
+- Cada cosmético admite `permission` para restringir su visibilidad y uso por rango. Ejemplo en `cosmetics/prefix.yml`:
+
+```yaml
+items:
+  member:
+    name: MEMBER
+    value: "<gray>MEMBER"
+    price: 0
+    icon: NAME_TAG
+    rarity: common
+    permission: "sourcecosmetics.rank.member"
+    enabled: true
+```
+
+Asigna `sourcecosmetics.rank.member` al grupo MEMBER con tu plugin de permisos. Los cosméticos sin permiso son visibles para todos.
+
+- El menú principal muestra la cabeza del jugador, progreso, rarezas, circulación total y saldo.
+- Leaderboard: ranking global y filtros por tipo; se reconstruye como máximo una vez por minuto para cada filtro.
+- Wardrobe: tres conjuntos. Click izquierdo guarda el equipamiento actual y click derecho aplica el conjunto (solo cosméticos que el jugador todavía puede usar).
+- Scarcity Scout: ordena el catálogo por unidades actualmente en circulación y muestra el último serial emitido y el serial del jugador.
+- Official Cosmetic Shop: catálogo unificado con vista previa, precio, rareza y circulación.
+- Límite global de unidades por cosmético en `config.yml`:
+
+```yaml
+limits:
+  "prefix:member": 50
+  "tag:founder": 10
+```
+
+`0` o una clave ausente significa ilimitado. La circulación cuenta propietarios actuales; los seriales emitidos no se reutilizan.
+
+- Nuevos tipos: `particle`, `arrowtrail` y `glow`. Partículas y estelas aceptan nombres de `org.bukkit.Particle` (por ejemplo `END_ROD`, `FLAME`, `SOUL_FIRE_FLAME`). El glow integrado usa el contorno vanilla blanco para no apropiarse del scoreboard/equipos de otros plugins. Los glows de colores y animados de AxGlow son una función de ese plugin; su documentación pública describe una API de desarrollador todavía en construcción, por lo que SourceCosmetics no simula una integración de color que no puede garantizar.
+
