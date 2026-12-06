@@ -187,7 +187,7 @@ final class Styler {
             case JOINTITLE -> List.of("Bienvenido;<player>", "Welcome;<player>", "¡Hola de nuevo!;Te extrañábamos");
             case PARTICLE -> List.of("Spark|0|common", "Flame|300|rare", "Soul Fire|900|epic");
             case ARROWTRAIL -> List.of("Flame Trail|500|rare", "Ender Trail|900|epic");
-            case GLOW -> List.of("White Glow|500|rare", "Aqua Glow|900|epic");
+            case GLOW -> List.of("White Outline|500|rare");
         };
     }
 }
