@@ -96,7 +96,7 @@ final class Shop {
         if (menu.equals("shop")) configuredRows = Math.max(6, configuredRows);
         Gui g = new Gui(p, t, configuredRows, renderer)
                 .background(mat(menu + ".background", Material.BLACK_STAINED_GLASS_PANE))
-                .border(mat(menu + ".border", null));
+                .border(mat(menu + ".border", Material.PURPLE_STAINED_GLASS_PANE));
         return g;
     }
 
