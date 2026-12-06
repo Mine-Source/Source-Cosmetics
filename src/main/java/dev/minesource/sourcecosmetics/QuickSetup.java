@@ -57,7 +57,7 @@ final class QuickSetup {
     /** Convierte líneas en cosméticos del tipo dado (no guarda nada). */
     static List<Cosmetics.Item> build(SourceCosmetics plugin, CType type, List<String> lines, Set<String> taken) {
         var cfg = plugin.getConfig();
-        long base = Math.max(0, cfg.getLong("quick.base-price", 250));
+        long base = Math.min(1_000_000_000L, Math.max(0, cfg.getLong("quick.base-price", 250)));
         boolean caps = cfg.getBoolean("quick.small-caps", false);
         List<Cosmetics.Item> out = new ArrayList<>();
         Set<String> used = new HashSet<>(taken);
@@ -84,7 +84,8 @@ final class QuickSetup {
             int seed = h + i * 7;
             i++;
             if (rarity == null) rarity = Styler.autoRarity(h);
-            long cost = price != null ? price : base * Styler.multiplier(rarity);
+            long cost = price != null ? Math.min(1_000_000_000L, price)
+                    : Math.min(1_000_000_000L, base * (long) Styler.multiplier(rarity));
             boolean bold = rarity.equals("epic") || rarity.equals("legendary");
             Styler.Spec sp = Styler.spec(colors, seed);
 
