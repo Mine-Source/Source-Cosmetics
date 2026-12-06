@@ -29,7 +29,7 @@ Esta guía está escrita para personas que **nunca han configurado un plugin**. 
 
 ## 1. ¿Qué es y qué hace?
 
-Los jugadores gastan monedas en una **tienda** (`/cosmetics`) para personalizar su apariencia. El paquete inicial añade más de 120 cosméticos entre tags brillantes, colores, mensajes, partículas y estelas; los prefijos siguen siendo definidos por los rangos reales del servidor:
+Los jugadores gastan monedas en una **tienda** (`/cosmetics`) para personalizar su apariencia. El catálogo de una instalación nueva incluye 1.129 cosméticos de inicio: 1.000 adicionales de tags decorativos, colores de nombre/chat, mensajes y títulos, más el paquete base de 129. Las partículas y estelas también se incluyen en el paquete base; los prefijos siguen siendo definidos por los rangos reales del servidor:
 
 | Tipo | Qué cambia |
 |---|---|
