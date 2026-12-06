@@ -129,7 +129,7 @@ final class CollectionMenus {
             gg.set(48,Items.of(Material.ARROW,l().fmt("menu-prev-filter"),null),cl->openLeaderboard(p,index-1));
             gg.set(49,Items.of(Material.COMPASS,l().fmt("leaderboard-filter-button",Placeholder.unparsed("filter",filter)),null),null);
             gg.set(50,Items.of(Material.ARROW,l().fmt("menu-next-filter"),null),cl->openLeaderboard(p,index+1));
-            gg.set(53,Items.of(Material.CLOCK,l().fmt("leaderboard-refresh"),List.of(l().fmt("leaderboard-refresh-lore")),null),cl->{
+            gg.set(53,Items.of(Material.CLOCK,l().fmt("leaderboard-refresh"),List.of(l().fmt("leaderboard-refresh-lore"))),cl->{
                 leaderboardBuiltAt=0; openLeaderboard(p,index);
             });
         });
@@ -183,7 +183,7 @@ final class CollectionMenus {
                 });
             }
             gg.set(45,Items.of(Material.ARROW,l().fmt("menu-back"),null),cl->plugin.shop().openShop(p));
-            gg.set(49,Items.of(Material.CHEST,l().fmt("wardrobe-info"),List.of(l().fmt("wardrobe-info-lore")),null),null);
+            gg.set(49,Items.of(Material.CHEST,l().fmt("wardrobe-info"),List.of(l().fmt("wardrobe-info-lore"))),null);
         });
         open(g,p);
     }
