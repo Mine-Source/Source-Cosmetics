@@ -129,10 +129,17 @@ final class Events implements Listener {
         if (!ownChatColor && !ownChatFormat) return;
 
         if (!Bukkit.isPrimaryThread()) {
-            java.util.concurrent.Future<?> task = Bukkit.getScheduler().callSyncMethod(plugin, () -> {
-                if (!e.isCancelled()) handleOwnChat(e, ownChatColor, ownChatFormat);
-                return null;
-            });
+            java.util.concurrent.Future<?> task;
+            try {
+                task = Bukkit.getScheduler().callSyncMethod(plugin, () -> {
+                    if (!e.isCancelled()) handleOwnChat(e, ownChatColor, ownChatFormat);
+                    return null;
+                });
+            } catch (RuntimeException ex) {
+                e.setCancelled(true);
+                plugin.getLogger().warning("No se pudo programar el procesamiento del chat: " + ex.getMessage());
+                return;
+            }
             try {
                 task.get(5, java.util.concurrent.TimeUnit.SECONDS);
             } catch (InterruptedException ex) {
