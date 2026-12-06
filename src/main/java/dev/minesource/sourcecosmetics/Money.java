@@ -32,7 +32,7 @@ final class Money {
     }
 
     private String configured() {
-        return plugin.getConfig().getString("currency.type", "auto").toLowerCase(Locale.ROOT);
+        return java.util.Objects.toString(plugin.getConfig().getString("currency.type", "auto"), "auto").toLowerCase(Locale.ROOT);
     }
 
     private boolean vaultReady() {
@@ -62,11 +62,11 @@ final class Money {
     }
 
     private String balancePlaceholder() {
-        return plugin.getConfig().getString("currency.command.balance-placeholder", "");
+        return java.util.Objects.toString(plugin.getConfig().getString("currency.command.balance-placeholder", ""), "");
     }
 
     private String withdrawCommand() {
-        return plugin.getConfig().getString("currency.command.withdraw", "");
+        return java.util.Objects.toString(plugin.getConfig().getString("currency.command.withdraw", ""), "");
     }
 
     /** Nombre legible del origen del saldo (para /scosmetics info y check). */
@@ -89,7 +89,7 @@ final class Money {
             if (w.isBlank() || !w.contains("%player%") || !w.contains("%amount%")) {
                 return "currency.command.withdraw debe contener %player% y %amount%.";
             }
-            String refund = plugin.getConfig().getString("currency.command.deposit", "");
+            String refund = java.util.Objects.toString(plugin.getConfig().getString("currency.command.deposit", ""), "");
             if (!refund.isBlank() && (!refund.contains("%player%") || !refund.contains("%amount%"))) {
                 return "currency.command.deposit, si se configura, debe contener %player% y %amount%.";
             }
@@ -215,7 +215,7 @@ final class Money {
                 }
             }
             case COMMAND -> {
-                String cmd = plugin.getConfig().getString("currency.command.deposit", "");
+                String cmd = java.util.Objects.toString(plugin.getConfig().getString("currency.command.deposit", ""), "");
                 if (cmd.isBlank()) return;
                 cmd = cmd.replace("%player%", p.getName()).replace("%amount%", String.valueOf(amount));
                 Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd.startsWith("/") ? cmd.substring(1) : cmd);
