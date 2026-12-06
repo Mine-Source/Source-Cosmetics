@@ -17,6 +17,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Datos de jugadores en data.yml (escritura asíncrona, atómica y solo si hubo cambios).
@@ -48,6 +49,9 @@ final class Store {
     private final Path file;
     private final Map<UUID, PData> map = new ConcurrentHashMap<>();
     private final AtomicBoolean dirty = new AtomicBoolean();
+    /** Evita que un flush antiguo sobrescriba cambios o el guardado final. */
+    private final AtomicLong revision = new AtomicLong();
+    private final Object writeLock = new Object();
     private final boolean nameMode;
 
     Store(SourceCosmetics plugin) {
@@ -126,18 +130,23 @@ final class Store {
     }
 
     void touch() {
+        revision.incrementAndGet();
         dirty.set(true);
     }
 
     void flush() {
         if (dirty.compareAndSet(true, false)) {
+            long version = revision.get();
             String data = serialize();
-            plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> write(data));
+            plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> write(data, version));
         }
     }
 
+    /** Invalida snapshots antiguos y persiste siempre el estado actual al apagar el plugin. */
     void saveNow() {
-        if (dirty.getAndSet(false)) write(serialize());
+        dirty.set(false);
+        long version = revision.incrementAndGet();
+        write(serialize(), version);
     }
 
     private String serialize() {
@@ -153,14 +162,22 @@ final class Store {
         return y.saveToString();
     }
 
-    private void write(String data) {
-        try {
-            Files.createDirectories(file.getParent());
-            Path tmp = file.resolveSibling("data.yml.tmp");
-            Files.writeString(tmp, data, StandardCharsets.UTF_8);
-            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException ex) {
-            plugin.getLogger().warning("No se pudo guardar data.yml: " + ex.getMessage());
+    private void write(String data, long version) {
+        synchronized (writeLock) {
+            // Un snapshot deja de ser válido en cuanto se registra una modificación posterior.
+            if (version != revision.get()) return;
+            try {
+                Files.createDirectories(file.getParent());
+                Path tmp = file.resolveSibling("data.yml.tmp");
+                Files.writeString(tmp, data, StandardCharsets.UTF_8);
+                try {
+                    Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                } catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
+                    Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+                }
+            } catch (IOException ex) {
+                plugin.getLogger().warning("No se pudo guardar data.yml: " + ex.getMessage());
+            }
         }
     }
 }
