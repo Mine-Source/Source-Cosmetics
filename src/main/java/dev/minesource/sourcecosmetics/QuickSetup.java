@@ -94,10 +94,15 @@ final class QuickSetup {
             String sub = "";
             Material icon = type.icon;
             switch (type) {
-                case PREFIX, TAG -> {
+                case PREFIX -> {
                     String label = caps ? Styler.smallCaps(text) : text;
                     String[] br = Styler.brackets(seed);
                     value = Styler.wrap(sp, br[0] + Text.MM.escapeTags(label) + br[1], bold);
+                }
+                case TAG -> {
+                    // Los tags usan formato hashtag limpio: #999, #VIP, etc., sin marcos adicionales.
+                    String label = caps ? Styler.smallCaps(text) : text;
+                    value = Styler.wrap(sp, Text.MM.escapeTags(label), bold);
                 }
                 case NAMECOLOR -> {
                     value = sp.open() + (bold ? "<bold>" : "");
