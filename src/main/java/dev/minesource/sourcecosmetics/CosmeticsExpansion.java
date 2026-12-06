@@ -78,6 +78,7 @@ final class CosmeticsExpansion extends PlaceholderExpansion {
             if (key.equals(t.id)) suffix = "";
             else if (key.startsWith(t.id + "_")) suffix = key.substring(t.id.length() + 1);
             else continue;
+            if (t == CType.PREFIX && !d.showPrefix) return "";
             Cosmetics.Item it = cos.equipped(d, t);
             if (it == null) return "";
             String pname = player.getName() == null ? "" : player.getName();
