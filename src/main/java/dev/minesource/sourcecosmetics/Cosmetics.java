@@ -44,7 +44,7 @@ final class Cosmetics {
         }
     }
 
-    enum Result { OK, ALREADY, NOT_ENOUGH, DISABLED }
+    enum Result { OK, ALREADY, NOT_ENOUGH, DISABLED, SOLD_OUT }
 
     private final SourceCosmetics plugin;
     private volatile Map<CType, Map<String, Item>> items = new EnumMap<>(CType.class);
@@ -210,10 +210,10 @@ final class Cosmetics {
     boolean visibleTo(Player p, Item it) { return it.permission().isEmpty() || p.hasPermission(it.permission()); }
 
     boolean owns(Player p, Store.PData d, Item it) {
-        return it.price() <= 0
+        return visibleTo(p, it) && (it.price() <= 0
                 || (!it.permission().isEmpty() && p.hasPermission(it.permission()))
                 || d.owned.contains(it.key())
-                || d.testing.contains(it.key());
+                || d.testing.contains(it.key()));
     }
 
     Result buy(Player p, Item it) {
@@ -222,10 +222,10 @@ final class Cosmetics {
         if (owns(p, d, it)) return Result.ALREADY;
         long limit = plugin.getConfig().getLong("limits." + it.key(), 0L);
         int circulation = plugin.store().circulation(it.key());
-        if (limit > 0 && circulation >= limit) return Result.DISABLED;
+        if (limit > 0 && circulation >= limit) return Result.SOLD_OUT;
         if (!plugin.money().withdraw(p, it.price())) return Result.NOT_ENOUGH;
         d.owned.add(it.key());
-        d.serials.putIfAbsent(it.key(), circulation + 1);
+        d.serials.putIfAbsent(it.key(), plugin.store().serial(it.key()) + 1);
         d.name = p.getName();
         plugin.store().touch();
         return Result.OK;
