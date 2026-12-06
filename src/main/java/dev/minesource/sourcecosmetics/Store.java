@@ -62,7 +62,7 @@ final class Store {
     Store(SourceCosmetics plugin) {
         this.plugin = plugin;
         this.file = plugin.getDataFolder().toPath().resolve("data.yml");
-        String mode = plugin.getConfig().getString("identity.mode", "auto").toLowerCase(Locale.ROOT);
+        String mode = java.util.Objects.toString(plugin.getConfig().getString("identity.mode", "auto"), "auto").toLowerCase(Locale.ROOT);
         this.nameMode = mode.equals("name") || (mode.equals("auto") && !Bukkit.getOnlineMode());
     }
 
