@@ -1,7 +1,7 @@
 # Source Cosmetics — La guía completa
 
 **Tienda de cosméticos de chat para servidores de Minecraft, por Mine Source.**
-Versión 1.0 · Para **Paper 1.21+** · Java 21 · Funciona en servidores premium y no premium (cracked) · **Compatible con cualquier plugin de chat.**
+Versión 1.0 · Para **Paper 1.21.11 (mínimo)** · Java 21 · Funciona en servidores premium y no premium (cracked) · **Compatible con cualquier plugin de chat.**
 
 Esta guía está escrita para personas que **nunca han configurado un plugin**. No necesitas saber programar.
 
@@ -12,7 +12,7 @@ Esta guía está escrita para personas que **nunca han configurado un plugin**. 
 2. [Instalación en 3 minutos](#2-instalación-en-3-minutos)
 3. [Tu primer día](#3-tu-primer-día)
 4. [Cómo se lleva con tu plugin de chat](#4-cómo-se-lleva-con-tu-plugin-de-chat)
-5. [Los 10 tipos de cosméticos](#5-los-7-tipos-de-cosméticos)
+5. [Los 10 tipos de cosméticos](#5-los-10-tipos-de-cosméticos)
 6. [Crear cosméticos (rápido, a mano o por archivos)](#6-crear-cosméticos)
 7. [Monedas: con qué pagan los jugadores](#7-monedas)
 8. [El diseño de la tienda (menus.yml)](#8-el-diseño-de-la-tienda)
@@ -175,7 +175,7 @@ currency:
 
 `%player%` y `%amount%` se reemplazan solos. **Protección:** después de cobrar, el plugin comprueba que el saldo bajó de verdad; si no bajó, no entrega el cosmético y avisa en consola (así un comando mal escrito nunca regala cosas).
 
-Si quieres conectar un sistema de puntos externo (incluidas las monedas de una instalación antigua de Source Chat), configúralo explícitamente con `type: command`, su placeholder de saldo y su comando de cobro. Así la integración nunca se activa por detectar otro plugin de chat.
+Si quieres conectar un sistema de puntos externo (incluidas las monedas de una instalación antigua de Source Chat), configúralo explícitamente con `type: command`, su placeholder de saldo y su comando de cobro. Así la integración nunca se activa por detectar otro plugin de chat. Configura también `deposit` si quieres que el plugin pueda intentar revertir y verificar un cobro cuyo importe no coincida; sin ese comando, una retirada incorrecta se cancela y requiere revisión manual.
 
 Símbolo: `currency.symbol` (por defecto ⛁).
 
@@ -185,7 +185,7 @@ Símbolo: `currency.symbol` (por defecto ⛁).
 
 El archivo `menus.yml` cambia posiciones, materiales, relleno y sonidos de los tres menús (principal, categoría y confirmación). Cada cambio se prueba con `/scosmetics reload`.
 
-- `rows` (1 a 6), `background` y `border` (materiales), `title` (MiniMessage; vacío = el de `lang/`).
+- `rows` (1 a 6 en menús configurables), `background` y `border` (materiales), `title` (MiniMessage; vacío = el de `lang/`). La tienda y las categorías usan 6 filas, y la confirmación 3, para mantener visibles sus controles.
 - Posiciones (`slot`): se cuentan desde 0 arriba a la izquierda, de 9 en 9 (fila 1 = 0-8, fila 2 = 9-17…).
 - `category.items-slots`: dónde van los cosméticos, ej. `"10-16,19-25,28-34,37-43"`.
 - `shop.types.<tipo>.material`: cambia el icono de cada categoría.
