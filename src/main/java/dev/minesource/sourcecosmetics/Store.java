@@ -140,8 +140,11 @@ final class Store {
         }
         YamlConfiguration y = SafeYaml.load(file.toFile(), "data.yml");
         ConfigurationSection root = y.getConfigurationSection("players");
+        if (root == null && y.contains("players")) {
+            throw new IllegalStateException("data.yml contiene una sección 'players' inválida; no se sobrescribirá.");
+        }
         if (root != null) {
-        for (String key : root.getKeys(false)) {
+            for (String key : root.getKeys(false)) {
             try {
                 UUID id = UUID.fromString(key);
                 ConfigurationSection c = root.getConfigurationSection(key);
@@ -169,10 +172,10 @@ final class Store {
                     }
                 }
                 map.put(id, p);
-            } catch (IllegalArgumentException ignored) {
-                // clave inválida: se omite
+                } catch (IllegalArgumentException ignored) {
+                    // clave inválida: se omite
+                }
             }
-        }
         }
         loaded = true;
     }
