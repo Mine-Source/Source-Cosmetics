@@ -58,6 +58,7 @@ final class Store {
     private volatile Stats aggregate;
     private record Stats(Map<String, Integer> circulation, Map<String, Integer> serials) {}
     private final boolean nameMode;
+    private volatile boolean loaded;
 
     Store(SourceCosmetics plugin) {
         this.plugin = plugin;
@@ -133,10 +134,13 @@ final class Store {
     // ------------------------------------------------------------ persistencia
 
     void load() {
-        if (!Files.exists(file)) return;
-        YamlConfiguration y = YamlConfiguration.loadConfiguration(file.toFile());
+        if (!Files.exists(file)) {
+            loaded = true;
+            return;
+        }
+        YamlConfiguration y = SafeYaml.load(file.toFile(), "data.yml");
         ConfigurationSection root = y.getConfigurationSection("players");
-        if (root == null) return;
+        if (root != null) {
         for (String key : root.getKeys(false)) {
             try {
                 UUID id = UUID.fromString(key);
@@ -169,6 +173,8 @@ final class Store {
                 // clave inválida: se omite
             }
         }
+        }
+        loaded = true;
     }
 
     void start() {
@@ -186,6 +192,7 @@ final class Store {
     }
 
     void flush() {
+        if (!loaded) return;
         if (dirty.compareAndSet(true, false)) {
             long version = revision.get();
             String data = serialize();
@@ -195,6 +202,7 @@ final class Store {
 
     /** Invalida snapshots antiguos y persiste siempre el estado actual al apagar el plugin. */
     void saveNow() {
+        if (!loaded) return;
         dirty.set(false);
         long version = revision.incrementAndGet();
         write(serialize(), version);
