@@ -58,6 +58,7 @@ final class Store {
     private volatile Stats aggregate;
     private record Stats(Map<String, Integer> circulation, Map<String, Integer> serials) {}
     private final boolean nameMode;
+    private volatile boolean loaded;
 
     Store(SourceCosmetics plugin) {
         this.plugin = plugin;
@@ -133,11 +134,17 @@ final class Store {
     // ------------------------------------------------------------ persistencia
 
     void load() {
-        if (!Files.exists(file)) return;
-        YamlConfiguration y = YamlConfiguration.loadConfiguration(file.toFile());
+        if (!Files.exists(file)) {
+            loaded = true;
+            return;
+        }
+        YamlConfiguration y = SafeYaml.load(file.toFile(), "data.yml");
         ConfigurationSection root = y.getConfigurationSection("players");
-        if (root == null) return;
-        for (String key : root.getKeys(false)) {
+        if (root == null && y.contains("players")) {
+            throw new IllegalStateException("data.yml contiene una sección 'players' inválida; no se sobrescribirá.");
+        }
+        if (root != null) {
+            for (String key : root.getKeys(false)) {
             try {
                 UUID id = UUID.fromString(key);
                 ConfigurationSection c = root.getConfigurationSection(key);
@@ -165,10 +172,12 @@ final class Store {
                     }
                 }
                 map.put(id, p);
-            } catch (IllegalArgumentException ignored) {
-                // clave inválida: se omite
+                } catch (IllegalArgumentException ignored) {
+                    // clave inválida: se omite
+                }
             }
         }
+        loaded = true;
     }
 
     void start() {
@@ -186,6 +195,7 @@ final class Store {
     }
 
     void flush() {
+        if (!loaded) return;
         if (dirty.compareAndSet(true, false)) {
             long version = revision.get();
             String data = serialize();
@@ -195,6 +205,7 @@ final class Store {
 
     /** Invalida snapshots antiguos y persiste siempre el estado actual al apagar el plugin. */
     void saveNow() {
+        if (!loaded) return;
         dirty.set(false);
         long version = revision.incrementAndGet();
         write(serialize(), version);

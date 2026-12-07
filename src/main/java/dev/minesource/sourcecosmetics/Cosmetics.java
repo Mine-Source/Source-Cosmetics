@@ -61,11 +61,10 @@ final class Cosmetics {
                     for (Item it : QuickSetup.build(plugin, t, Styler.defaults(t), Set.of())) map.put(it.id(), it);
                 }
                 m.put(t, map);
-                items = m;
                 if (!write(t, map)) throw new IllegalStateException("No se pudo crear cosmetics/" + t.id + ".yml");
                 continue;
             }
-            YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
+            YamlConfiguration y = SafeYaml.load(f, "cosmetics/" + t.id + ".yml");
             ConfigurationSection sec = y.getConfigurationSection("items");
             if (sec != null) {
                 for (String id : sec.getKeys(false)) {

@@ -1,10 +1,31 @@
 package dev.minesource.sourcecosmetics;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class SafetyDefaultsTest {
+
+    @TempDir
+    Path tempDir;
+
+    @Test
+    void corruptPersistentYamlIsRejectedAndPreserved() throws IOException {
+        Path file = tempDir.resolve("data.yml");
+        String original = "players: [\\n";
+        Files.writeString(file, original);
+
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> SafeYaml.load(file.toFile(), "data.yml"));
+
+        assertTrue(error.getMessage().contains("se conserva"));
+        assertEquals(original, Files.readString(file));
+    }
 
     @Test
     void slotRangesAreBoundedAndDeduplicated() {
