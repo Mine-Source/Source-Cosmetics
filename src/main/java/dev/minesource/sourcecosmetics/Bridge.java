@@ -87,9 +87,12 @@ final class Bridge {
             if (subtitle == null || subtitle.isBlank()) p.removeMetadata(JOINTITLE_SUBTITLE_KEY, plugin);
             else p.setMetadata(JOINTITLE_SUBTITLE_KEY, new FixedMetadataValue(plugin, subtitle));
             String audience = java.util.Objects.toString(plugin.getConfig().getString("titles.audience", "self"), "self");
-            p.setMetadata(JOINTITLE_AUDIENCE_KEY, new FixedMetadataValue(plugin,
-                    audience.equalsIgnoreCase("all") ? "all" : "self"));
+            audience = audience.equalsIgnoreCase("all") ? "all" : "self";
+            p.setMetadata(JOINTITLE_AUDIENCE_KEY, new FixedMetadataValue(plugin, audience));
         }
+        sig.append("jointitle.subtitle=").append(joinTitle == null ? null : joinTitle.subtitle()).append(';');
+        sig.append("jointitle.audience=").append(joinTitle == null ? "self"
+                : java.util.Objects.toString(plugin.getConfig().getString("titles.audience", "self"), "self")).append(';');
         String now = sig.toString();
         String before = last.put(p.getUniqueId(), now);
         applyNames(p, d);
