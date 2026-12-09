@@ -24,6 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 final class Effects implements Listener {
     static final String SOURCE_GAMES_SESSION_METADATA = "sourcegames:active-session";
+    static final String SOURCE_ADMIN_VANISH_METADATA = "sourceadmin:vanished";
 
     private record Trail(AbstractArrow arrow, String particle) {}
 
@@ -95,10 +96,18 @@ final class Effects implements Listener {
         return respectSourceGames && activeSession;
     }
 
+    static boolean suppressForVanishedStaff(boolean respectSourceAdmin, boolean vanished) {
+        return respectSourceAdmin && vanished;
+    }
+
     private boolean suppressedByGame(Player player) {
-        return suppressForActiveGame(
+        boolean game = suppressForActiveGame(
                 plugin.getConfig().getBoolean("effects.respect-sourcegames-session", true),
                 player.hasMetadata(SOURCE_GAMES_SESSION_METADATA));
+        boolean vanished = suppressForVanishedStaff(
+                plugin.getConfig().getBoolean("effects.hide-when-sourceadmin-vanished", true),
+                player.hasMetadata(SOURCE_ADMIN_VANISH_METADATA));
+        return game || vanished;
     }
 
     private Particle particle(String raw, Particle fallback) {
