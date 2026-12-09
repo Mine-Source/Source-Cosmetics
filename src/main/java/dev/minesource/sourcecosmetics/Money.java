@@ -3,6 +3,7 @@ package dev.minesource.sourcecosmetics;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.RegisteredServiceProvider;
 
 import java.lang.reflect.Method;
@@ -25,6 +26,7 @@ final class Money {
 
     private final SourceCosmetics plugin;
     private Object vault;
+    private Class<?> vaultEconomy;
     private Method has, balance, withdraw, deposit;
 
     Money(SourceCosmetics plugin) {
@@ -36,20 +38,47 @@ final class Money {
     }
 
     private boolean vaultReady() {
-        if (vault != null) return true;
         try {
-            Class<?> eco = Class.forName("net.milkbowl.vault.economy.Economy");
+            Plugin vaultPlugin = Bukkit.getPluginManager().getPlugin("Vault");
+            if (vaultPlugin == null || !vaultPlugin.isEnabled()) {
+                clearVaultProvider();
+                return false;
+            }
+
+            // Load the API through Vault's classloader. The economy provider may be
+            // replaced when SourceEconomy (or another economy plugin) reloads.
+            Class<?> eco = Class.forName("net.milkbowl.vault.economy.Economy", false,
+                    vaultPlugin.getClass().getClassLoader());
             RegisteredServiceProvider<?> rsp = Bukkit.getServicesManager().getRegistration(eco);
-            if (rsp == null) return false;
-            has = eco.getMethod("has", OfflinePlayer.class, double.class);
-            balance = eco.getMethod("getBalance", OfflinePlayer.class);
-            withdraw = eco.getMethod("withdrawPlayer", OfflinePlayer.class, double.class);
-            deposit = eco.getMethod("depositPlayer", OfflinePlayer.class, double.class);
-            vault = rsp.getProvider();
+            Object provider = rsp == null ? null : rsp.getProvider();
+            if (provider == null || !eco.isInstance(provider)) {
+                clearVaultProvider();
+                return false;
+            }
+
+            // Never retain a stale provider across service replacement/reload.
+            if (provider != vault || eco != vaultEconomy) {
+                has = eco.getMethod("has", OfflinePlayer.class, double.class);
+                balance = eco.getMethod("getBalance", OfflinePlayer.class);
+                withdraw = eco.getMethod("withdrawPlayer", OfflinePlayer.class, double.class);
+                deposit = eco.getMethod("depositPlayer", OfflinePlayer.class, double.class);
+                vaultEconomy = eco;
+                vault = provider;
+            }
             return true;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+            clearVaultProvider();
             return false;
         }
+    }
+
+    private void clearVaultProvider() {
+        vault = null;
+        vaultEconomy = null;
+        has = null;
+        balance = null;
+        withdraw = null;
+        deposit = null;
     }
 
     Mode mode() {
