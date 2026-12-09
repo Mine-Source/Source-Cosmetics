@@ -68,4 +68,24 @@ class SafetyDefaultsTest {
         assertEquals(16, Styler.multiplier("mythic"));
         assertEquals(1, Styler.multiplier("unknown"));
     }
+    @Test
+    void sourceEconomyKeepsTheSharedShopCommand() throws IOException {
+        String plugin = Files.readString(Path.of("src/main/resources/plugin.yml"));
+        assertTrue(plugin.contains("aliases: [tienda]"));
+        assertFalse(plugin.contains("aliases: [shop, tienda]"));
+    }
+
+    @Test
+    void sourceGamesAndSourceAdminMetadataSuppressCosmeticEffectsOnlyWhenEnabled() {
+        assertEquals("sourcegames:active-session", Effects.SOURCE_GAMES_SESSION_METADATA);
+        assertTrue(Effects.suppressForActiveGame(true, true));
+        assertFalse(Effects.suppressForActiveGame(false, true));
+        assertFalse(Effects.suppressForActiveGame(true, false));
+
+        assertEquals("sourceadmin:vanished", Effects.SOURCE_ADMIN_VANISH_METADATA);
+        assertTrue(Effects.suppressForVanishedStaff(true, true));
+        assertFalse(Effects.suppressForVanishedStaff(false, true));
+        assertFalse(Effects.suppressForVanishedStaff(true, false));
+    }
+
 }
