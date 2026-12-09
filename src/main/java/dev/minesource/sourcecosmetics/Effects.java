@@ -23,6 +23,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * animaciones y estelas; no crea una tarea por cosmético ni modifica scoreboards ajenos.
  */
 final class Effects implements Listener {
+    static final String SOURCE_GAMES_SESSION_METADATA = "sourcegames:active-session";
+
     private record Trail(AbstractArrow arrow, String particle) {}
 
     private static final Set<String> ANIMATIONS = Set.of(
@@ -71,9 +73,14 @@ final class Effects implements Listener {
     }
 
     void refresh(Player p) {
+        refreshGlow(p);
+    }
+
+    private void refreshGlow(Player p) {
         Cosmetics c = plugin.cosmetics();
         if (c == null) return;
-        Cosmetics.Item glow = c.equipped(plugin.store().of(p), CType.GLOW);
+        boolean allowed = !suppressedByGame(p);
+        Cosmetics.Item glow = allowed ? c.equipped(plugin.store().of(p), CType.GLOW) : null;
         if (glow != null && plugin.getConfig().getBoolean("effects.glow.enabled", true)) {
             if (!p.isGlowing()) {
                 p.setGlowing(true);
@@ -82,6 +89,16 @@ final class Effects implements Listener {
         } else if (Boolean.TRUE.equals(appliedGlow.remove(p.getUniqueId()))) {
             p.setGlowing(false);
         }
+    }
+
+    static boolean suppressForActiveGame(boolean respectSourceGames, boolean activeSession) {
+        return respectSourceGames && activeSession;
+    }
+
+    private boolean suppressedByGame(Player player) {
+        return suppressForActiveGame(
+                plugin.getConfig().getBoolean("effects.respect-sourcegames-session", true),
+                player.hasMetadata(SOURCE_GAMES_SESSION_METADATA));
     }
 
     private Particle particle(String raw, Particle fallback) {
@@ -97,11 +114,16 @@ final class Effects implements Listener {
     }
 
     private void tickPlayers() {
-        if (plugin.cosmetics() == null || !plugin.getConfig().getBoolean("effects.particles.enabled", true)) return;
+        if (plugin.cosmetics() == null) return;
+        boolean particlesEnabled = plugin.getConfig().getBoolean("effects.particles.enabled", true);
         boolean animations = plugin.getConfig().getBoolean("effects.animations.enabled", true);
         int cap = Math.max(1, Math.min(24, plugin.getConfig().getInt("effects.animations.particles-per-player", 14)));
         long phase = ++animationTick;
         for (Player p : Bukkit.getOnlinePlayers()) {
+            // SourceGames publica una marca Bukkit opcional; no hay dependencia entre plugins.
+            // Reconciliar también aquí detecta el inicio/fin de una partida sin polling adicional.
+            refreshGlow(p);
+            if (!particlesEnabled || suppressedByGame(p)) continue;
             Cosmetics.Item item = plugin.cosmetics().equipped(plugin.store().of(p), CType.PARTICLE);
             if (item == null) continue;
             String value = item.value();
@@ -214,6 +236,7 @@ final class Effects implements Listener {
         Projectile projectile = event.getEntity();
         if (!(projectile instanceof AbstractArrow arrow)) return;
         if (!(arrow.getShooter() instanceof Player shooter)) return;
+        if (suppressedByGame(shooter)) return;
         if (plugin.cosmetics() == null) return;
         Cosmetics.Item item = plugin.cosmetics().equipped(plugin.store().of(shooter), CType.ARROWTRAIL);
         if (item == null) return;
@@ -247,6 +270,10 @@ final class Effects implements Listener {
         long phase = animationTick;
         projectileTrails.forEach((id, trail) -> {
             AbstractArrow arrow = trail.arrow();
+            if (arrow.getShooter() instanceof Player shooter && suppressedByGame(shooter)) {
+                projectileTrails.remove(id, trail);
+                return;
+            }
             if (!arrow.isValid() || arrow.isDead()) {
                 projectileTrails.remove(id, trail);
                 return;
