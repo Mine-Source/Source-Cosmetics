@@ -218,7 +218,7 @@ Sección `integration:` de `config.yml`. Valores: `auto` · `on` · `off`.
 
 Con SourceGames, `effects.respect-sourcegames-session: true` (por defecto) oculta partículas, estelas y glow cosmético mientras el jugador tenga la marca `sourcegames:active-session`. Con SourceAdmin, `effects.hide-when-sourceadmin-vanished: true` (por defecto) oculta esos efectos mientras exista `sourceadmin:vanished`, para que las partículas no revelen al staff en vanish. Ambas integraciones son contratos opcionales por metadatos Bukkit: SourceCosmetics no depende de esos plugins y sigue funcionando si no están instalados.
 
-El título de entrada siempre lo muestra SourceCosmetics (`titles.audience`: `self` = solo quien entra, `all` = todos).
+El título de entrada lo muestra SourceCosmetics en modo independiente. Si SourceChat está instalado, SourceCosmetics publica título, subtítulo y audiencia por metadatos, y SourceChat lo muestra después de su MOTD para evitar que ambos títulos compitan (`titles.audience`: `self` = solo quien entra, `all` = todos).
 
 ---
 
