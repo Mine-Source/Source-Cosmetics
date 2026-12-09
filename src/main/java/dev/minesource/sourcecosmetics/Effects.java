@@ -249,6 +249,7 @@ final class Effects implements Listener {
     public void onProjectileHit(ProjectileHitEvent event) {
         Trail trail = projectileTrails.remove(event.getEntity().getUniqueId());
         if (trail == null || !plugin.getConfig().getBoolean("effects.particles.enabled", true)) return;
+        if (event.getEntity().getShooter() instanceof Player shooter && suppressedByGame(shooter)) return;
         Location at = event.getEntity().getLocation();
         if (at.getWorld() == null) return;
         if (trail.particle().startsWith("anim:")) {
