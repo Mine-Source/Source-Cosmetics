@@ -376,6 +376,8 @@ final class Cosmetics {
     }
 
     void joinTitle(Player p, Store.PData d) {
+        // SourceChat consumes the published title metadata after its own MOTD, avoiding competing title packets.
+        if (plugin.bridge().sourceChat()) return;
         Item it = equipped(d, CType.JOINTITLE);
         if (it == null) return;
         if (plugin.getConfig().getString("titles.audience", "self").equalsIgnoreCase("all")) {

@@ -27,6 +27,8 @@ import java.util.concurrent.ConcurrentHashMap;
 final class Bridge {
 
     static final String KEY = "sourcecosmetics:";
+    private static final String JOINTITLE_SUBTITLE_KEY = KEY + "jointitle:subtitle";
+    private static final String JOINTITLE_AUDIENCE_KEY = KEY + "jointitle:audience";
 
     private final SourceCosmetics plugin;
     private final Map<UUID, String> last = new ConcurrentHashMap<>();
@@ -76,6 +78,21 @@ final class Bridge {
             else p.setMetadata(KEY + t.id, new FixedMetadataValue(plugin, v));
             sig.append(t.id).append('=').append(v).append(';');
         }
+        Cosmetics.Item joinTitle = cos.equipped(d, CType.JOINTITLE);
+        if (joinTitle == null) {
+            p.removeMetadata(JOINTITLE_SUBTITLE_KEY, plugin);
+            p.removeMetadata(JOINTITLE_AUDIENCE_KEY, plugin);
+        } else {
+            String subtitle = joinTitle.subtitle();
+            if (subtitle == null || subtitle.isBlank()) p.removeMetadata(JOINTITLE_SUBTITLE_KEY, plugin);
+            else p.setMetadata(JOINTITLE_SUBTITLE_KEY, new FixedMetadataValue(plugin, subtitle));
+            String audience = java.util.Objects.toString(plugin.getConfig().getString("titles.audience", "self"), "self");
+            audience = audience.equalsIgnoreCase("all") ? "all" : "self";
+            p.setMetadata(JOINTITLE_AUDIENCE_KEY, new FixedMetadataValue(plugin, audience));
+        }
+        sig.append("jointitle.subtitle=").append(joinTitle == null ? null : joinTitle.subtitle()).append(';');
+        String titleAudience = java.util.Objects.toString(plugin.getConfig().getString("titles.audience", "self"), "self");
+        sig.append("jointitle.audience=").append(titleAudience.equalsIgnoreCase("all") ? "all" : "self").append(';');
         String now = sig.toString();
         String before = last.put(p.getUniqueId(), now);
         applyNames(p, d);
@@ -91,6 +108,8 @@ final class Bridge {
 
     void clear(Player p) {
         for (CType t : CType.values()) p.removeMetadata(KEY + t.id, plugin);
+        p.removeMetadata(JOINTITLE_SUBTITLE_KEY, plugin);
+        p.removeMetadata(JOINTITLE_AUDIENCE_KEY, plugin);
         last.remove(p.getUniqueId());
         restoreNames(p);
     }

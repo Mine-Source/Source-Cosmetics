@@ -156,7 +156,7 @@ Crea un archivo en `plugins/SourceCosmetics/quick/` con el **tipo como nombre** 
 
 | Valor | Significa |
 |---|---|
-| `auto` | **Vault** si hay una economía registrada; si no, las **monedas internas de SourceCosmetics**. No depende de SourceChat. |
+| `auto` | **Vault** si hay una economía registrada; si no, las **monedas internas de SourceCosmetics**. No depende de SourceChat. El proveedor Vault se vuelve a consultar cuando cambia el servicio económico. |
 | `vault` | El dinero de tu plugin de economía (EssentialsX, CMI…). Necesita Vault. |
 | `internal` | Monedas propias: `/scosmetics coins give <jugador> <cantidad>` (también `take`, `set`, `balance`). |
 | `command` | **Cualquier otro plugin** de monedas o puntos: saldo por placeholder y cobro por comando. |
@@ -214,9 +214,11 @@ Sección `integration:` de `config.yml`. Valores: `auto` · `on` · `off`.
 | `sourcechat-refresh` | Avisa a Source Chat al equipar (`auto` = solo si está instalado) |
 | `on-change-commands` | Lista de comandos de consola a ejecutar al cambiar algo; `%player%` es el jugador |
 
-**Regla de oro:** solo un plugin debe encargarse de cada cosa. Si tu plugin de chat ya pone prefijos con `%sourcecosmetics_prefix%`, deja `chat-format: off`. Si tu plugin de tab maneja la lista de jugadores, pon `tab: off` y `display-name: off`.
+**Regla de oro:** solo un plugin debe encargarse de cada cosa. Si tu plugin de chat ya pone prefijos con `%sourcecosmetics_prefix%`, deja `chat-format: off`. Si tu plugin de tab (por ejemplo TAB) maneja la lista de jugadores, pon `tab: off` y `display-name: off`; `auto` solo reconoce SourceChat, no detecta automáticamente todos los plugins externos.
 
-El título de entrada siempre lo muestra SourceCosmetics (`titles.audience`: `self` = solo quien entra, `all` = todos).
+Con SourceGames, `effects.respect-sourcegames-session: true` (por defecto) oculta partículas, estelas y glow cosmético mientras el jugador tenga la marca `sourcegames:active-session`. Con SourceAdmin, `effects.hide-when-sourceadmin-vanished: true` (por defecto) oculta esos efectos mientras exista `sourceadmin:vanished`, para que las partículas no revelen al staff en vanish. Ambas integraciones son contratos opcionales por metadatos Bukkit: SourceCosmetics no depende de esos plugins y sigue funcionando si no están instalados.
+
+El título de entrada lo muestra SourceCosmetics en modo independiente. Si SourceChat está instalado, SourceCosmetics publica título, subtítulo y audiencia por metadatos, y SourceChat lo muestra después de su MOTD para evitar que ambos títulos compitan (`titles.audience`: `self` = solo quien entra, `all` = todos).
 
 ---
 
@@ -248,7 +250,7 @@ Los degradados se convierten a colores sueltos (`&#rrggbb`) en las variables nor
 
 | Comando | Qué hace |
 |---|---|
-| `/cosmetics` (`/shop`, `/tienda`) | Abre la tienda. `/cosmetics tag` abre una categoría |
+| `/cosmetics` (`/tienda`) | Abre la tienda. `/cosmetics tag` abre una categoría. `/shop` queda reservado para SourceEconomy en el ecosistema Source. |
 | `/prefix` `/tag` `/namecolor` `/chatcolor` `/joinmsg` `/quitmsg` `/jointitle` | Abren su categoría. `/tag <id>` equipa, `/tag off` quita, `/tag buy <id>` compra |
 
 **Administración** (`sourcecosmetics.admin`, por defecto solo OP) — `/sourcecosmetics` (alias `/scosmetics`, `/scos`):
@@ -326,7 +328,7 @@ for (MetadataValue v : player.getMetadata("sourcecosmetics:prefix")) { String mi
 
 ## 16. Límites conocidos y glosario
 
-**Límites:** el color de nombre y el tab propios usan el nombre visible estándar (otros plugins de tab pueden pisarlos: usa `off` y los placeholders). Las estelas se aplican a flechas/proyectiles de tipo `AbstractArrow`; el glow integrado es el contorno vanilla blanco. Un solo idioma por servidor (`language:`).
+**Límites:** el color de nombre y el tab propios usan el nombre visible estándar (otros plugins de tab pueden pisarlos: usa `off` y los placeholders). `auto` solo detecta SourceChat; no puede inferir de forma fiable qué plugin externo controla tab/display name. Las estelas se aplican a flechas/proyectiles de tipo `AbstractArrow`; el glow integrado es el contorno vanilla blanco. SourceGames puede suprimir efectos cosméticos durante partidas y SourceAdmin puede ocultarlos durante vanish mediante marcas Bukkit opcionales, sin dependencias obligatorias. `/shop` pertenece a SourceEconomy; SourceCosmetics usa `/cosmetics` o `/tienda`. Un solo idioma por servidor (`language:`).
 
 | Palabra | Significa |
 |---|---|
