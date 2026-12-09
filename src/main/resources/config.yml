@@ -62,6 +62,7 @@ effects:
     particles-per-player: 14      # presupuesto máximo por jugador en cada actualización (1-24)
   glow:
     enabled: true                # brillo vanilla blanco; evita alterar equipos/scoreboards de otros plugins
+  respect-sourcegames-session: true # oculta partículas, estelas y glow durante partidas SourceGames
 
 catalog:
   create-defaults: true         # en el primer arranque crea cosméticos de ejemplo
