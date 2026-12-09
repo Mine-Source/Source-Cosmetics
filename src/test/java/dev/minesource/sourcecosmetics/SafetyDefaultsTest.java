@@ -69,10 +69,13 @@ class SafetyDefaultsTest {
         assertEquals(1, Styler.multiplier("unknown"));
     }
     @Test
-    void sourceEconomyKeepsTheSharedShopCommand() throws IOException {
+    void pluginDescriptorKeepsCommandAndPeerDependencyBoundaries() throws IOException {
         String plugin = Files.readString(Path.of("src/main/resources/plugin.yml"));
         assertTrue(plugin.contains("aliases: [tienda]"));
         assertFalse(plugin.contains("aliases: [shop, tienda]"));
+        for (String peer : java.util.List.of("SourceAdmin", "SourceChat", "SourceCore", "SourceEconomy", "SourceGames", "SourceWarp")) {
+            assertFalse(plugin.contains(peer), "SourceCosmetics must not depend on " + peer);
+        }
     }
 
     @Test
