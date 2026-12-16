@@ -23,7 +23,8 @@
   "guiRoots": [
     {
       "id": "cosmetics-shop",
-      "command": "/cosmetics"
+      "command": "/cosmetics",
+      "actor": "guest"
     }
   ],
   "featureProbes": [
@@ -75,5 +76,10 @@
         "cosmetic-tag"
       ]
     }
-  ]
+  ],
+  "guiCoverage": {
+    "maxDepth": 2,
+    "maxMenus": 20,
+    "maxButtons": 120
+  }
 }
