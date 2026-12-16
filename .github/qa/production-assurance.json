@@ -36,7 +36,11 @@
       "id": "cosmetics-admin-check",
       "command": "/scosmetics check",
       "actor": "admin",
-      "kind": "dispatch"
+      "kind": "dispatch",
+      "expect": {
+        "mustMatch": "Resultado:|Result:",
+        "noErrorsSummary": true
+      }
     },
     {
       "id": "cosmetic-tag",
