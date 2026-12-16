@@ -40,7 +40,7 @@
       "actor": "admin",
       "kind": "dispatch",
       "expect": {
-        "mustMatch": "Resultado:|Result:",
+        "mustMatch": "Source Cosmetics",
         "noErrorsSummary": true
       }
     },
