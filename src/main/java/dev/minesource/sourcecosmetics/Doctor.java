@@ -51,6 +51,36 @@ final class Doctor {
                 Placeholder.unparsed("warn", String.valueOf(warn)), Placeholder.unparsed("bad", String.valueOf(bad))));
     }
 
+    /**
+     * NAMECOLOR and CHATCOLOR deliberately store an opening MiniMessage style fragment.
+     * Runtime rendering appends the player's name/message after it; validating the fragment
+     * as a standalone component incorrectly reports every valid open gradient/rainbow as bad.
+     * Only the exact generated open-fragment grammar is completed here. Arbitrary/custom
+     * MiniMessage still has to pass STRICT unchanged, so forbidden click/hover tags remain rejected.
+     */
+    private void validateValue(CType type, String value) {
+        try {
+            Text.STRICT.deserialize(value, Placeholder.unparsed("player", "x"));
+            return;
+        } catch (RuntimeException original) {
+            if (type != CType.NAMECOLOR && type != CType.CHATCOLOR) throw original;
+        }
+
+        String normalized = value;
+        boolean gradient = normalized.matches("(?is)^<gradient:(?:#[0-9a-f]{6}:?)+>(?:<bold>)?$");
+        boolean rainbow = normalized.matches("(?is)^<rainbow>(?:<bold>)?$");
+        boolean hexColor = normalized.matches("(?is)^<#[0-9a-f]{6}>(?:<bold>)?$");
+        if (!gradient && !rainbow && !hexColor) {
+            throw new IllegalArgumentException("Unsupported or incomplete style fragment");
+        }
+
+        StringBuilder completed = new StringBuilder(normalized).append("SourceQA");
+        if (normalized.endsWith("<bold>")) completed.append("</bold>");
+        if (gradient) completed.append("</gradient>");
+        else if (rainbow) completed.append("</rainbow>");
+        Text.STRICT.deserialize(completed.toString(), Placeholder.unparsed("player", "x"));
+    }
+
     private void catalog() {
         Cosmetics c = plugin.cosmetics();
         if (c == null) {
@@ -67,7 +97,7 @@ final class Doctor {
             }
             for (Cosmetics.Item it : list) {
                 try {
-                    Text.STRICT.deserialize(it.value(), Placeholder.unparsed("player", "x"));
+                    validateValue(ty, it.value());
                     if (!it.subtitle().isEmpty()) Text.STRICT.deserialize(it.subtitle(), Placeholder.unparsed("player", "x"));
                 } catch (RuntimeException ex) {
                     line("bad", t("cosmetics/" + ty.id + ".yml · '" + it.id() + "' tiene un formato inválido o etiquetas no permitidas (solo colores, negrita, degradados, arcoíris). Corrige su 'value'.",
