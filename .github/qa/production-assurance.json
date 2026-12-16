@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "pluginName": "SourceCosmetics",
+  "descriptor": "src/main/resources/plugin.yml",
+  "artifactGlob": "target/SourceCosmetics-*.jar",
+  "dataDirectory": "SourceCosmetics",
+  "yamlRoots": [
+    "src/main/resources"
+  ],
+  "commandCoverage": {
+    "enumerateAll": true
+  },
+  "permissionCoverage": {
+    "auditAllDeclared": true
+  },
+  "runtime": {
+    "paperVersion": "1.21.11",
+    "bots": 10,
+    "durationSeconds": 60,
+    "maxRssMb": 3072
+  },
+  "guiRoots": [
+    {
+      "id": "cosmetics-shop",
+      "command": "/cosmetics"
+    }
+  ],
+  "featureProbes": [
+    {
+      "id": "cosmetics-shop",
+      "command": "/cosmetics",
+      "actor": "guest",
+      "kind": "gui"
+    },
+    {
+      "id": "cosmetics-admin-check",
+      "command": "/scosmetics check",
+      "actor": "admin",
+      "kind": "dispatch"
+    },
+    {
+      "id": "cosmetic-tag",
+      "command": "/tag",
+      "actor": "guest",
+      "kind": "dispatch"
+    }
+  ],
+  "features": [
+    {
+      "id": "cosmetic-catalog-and-shop",
+      "probes": [
+        "cosmetics-shop"
+      ]
+    },
+    {
+      "id": "ownership-and-equipping",
+      "probes": [
+        "cosmetics-shop"
+      ]
+    },
+    {
+      "id": "cosmetic-admin-validation",
+      "probes": [
+        "cosmetics-admin-check"
+      ]
+    },
+    {
+      "id": "chat-name-and-particle-cosmetics",
+      "probes": [
+        "cosmetic-tag"
+      ]
+    }
+  ]
+}
