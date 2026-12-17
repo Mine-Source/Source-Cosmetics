@@ -4,6 +4,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 
@@ -51,7 +52,39 @@ final class Doctor {
                 Placeholder.unparsed("warn", String.valueOf(warn)), Placeholder.unparsed("bad", String.valueOf(bad))));
     }
 
+    /**
+     * NAMECOLOR and CHATCOLOR deliberately store an opening MiniMessage style fragment.
+     * Runtime rendering appends the player's name/message after it; validating the fragment
+     * as a standalone component incorrectly reports every valid open gradient/rainbow as bad.
+     * Only the exact generated open-fragment grammar is completed here. Arbitrary/custom
+     * MiniMessage still has to pass STRICT unchanged, so forbidden click/hover tags remain rejected.
+     */
+    private void validateValue(CType type, String value) {
+        try {
+            Text.STRICT.deserialize(value, Placeholder.unparsed("player", "x"));
+            return;
+        } catch (RuntimeException original) {
+            if (type != CType.NAMECOLOR && type != CType.CHATCOLOR) throw original;
+        }
+
+        String normalized = value;
+        boolean gradient = normalized.matches("(?is)^<gradient:(?:#[0-9a-f]{6}:?)+>(?:<bold>)?$");
+        boolean rainbow = normalized.matches("(?is)^<rainbow>(?:<bold>)?$");
+        boolean hexColor = normalized.matches("(?is)^<#[0-9a-f]{6}>(?:<bold>)?$");
+        if (!gradient && !rainbow && !hexColor) {
+            throw new IllegalArgumentException("Unsupported or incomplete style fragment");
+        }
+
+        StringBuilder completed = new StringBuilder(normalized).append("SourceQA");
+        if (normalized.endsWith("<bold>")) completed.append("</bold>");
+        if (gradient) completed.append("</gradient>");
+        else if (rainbow) completed.append("</rainbow>");
+        else if (hexColor) completed.append("</").append(normalized.substring(1, normalized.indexOf('>'))).append(">");
+        Text.STRICT.deserialize(completed.toString(), Placeholder.unparsed("player", "x"));
+    }
+
     private void catalog() {
+        Set<CType> loggedStyleFailures = new HashSet<>();
         Cosmetics c = plugin.cosmetics();
         if (c == null) {
             line("bad", t("El catálogo no cargó. Mira la consola y revisa los archivos de cosmetics/.",
@@ -67,9 +100,14 @@ final class Doctor {
             }
             for (Cosmetics.Item it : list) {
                 try {
-                    Text.STRICT.deserialize(it.value(), Placeholder.unparsed("player", "x"));
+                    validateValue(ty, it.value());
                     if (!it.subtitle().isEmpty()) Text.STRICT.deserialize(it.subtitle(), Placeholder.unparsed("player", "x"));
                 } catch (RuntimeException ex) {
+                    if ((ty == CType.NAMECOLOR || ty == CType.CHATCOLOR) && loggedStyleFailures.add(ty)) {
+                        plugin.getLogger().warning("Doctor style sample " + ty.id + "/" + it.id()
+                                + " value=[" + it.value() + "] cause=" + ex.getClass().getSimpleName()
+                                + ": " + java.util.Objects.toString(ex.getMessage(), ""));
+                    }
                     line("bad", t("cosmetics/" + ty.id + ".yml · '" + it.id() + "' tiene un formato inválido o etiquetas no permitidas (solo colores, negrita, degradados, arcoíris). Corrige su 'value'.",
                             "cosmetics/" + ty.id + ".yml · '" + it.id() + "' has an invalid format or disallowed tags (only colors, bold, gradients, rainbow). Fix its 'value'."));
                 }
@@ -119,12 +157,17 @@ final class Doctor {
                 : t("Modo independiente (sin SourceChat): se aplican color de nombre, tab y mensajes; para el chat usa tu plugin de chat con PlaceholderAPI o activa integration.chat-format.",
                 "Standalone mode (no SourceChat): name color, tab and messages are applied; for chat use your chat plugin with PlaceholderAPI or enable integration.chat-format."));
         for (String k : new String[]{"display-name", "tab", "join-quit", "chat-color", "chat-format", "sourcechat-refresh"}) {
-            String v = java.util.Objects.toString(plugin.getConfig().getString("integration." + k, "auto"), "auto").toLowerCase(Locale.ROOT).trim();
+            String v = java.util.Objects.toString(plugin.getConfig().get("integration." + k), "auto").toLowerCase(Locale.ROOT).trim();
+            if (v.equals("true")) v = "on";
+            else if (v.equals("false")) v = "off";
             if (!MODES.contains(v)) {
                 line("bad", "integration." + k + t(" vale '" + v + "'. Usa auto, on u off.", " is '" + v + "'. Use auto, on or off."));
             }
         }
-        if (!sc && plugin.getConfig().getString("integration.chat-format", "off").equalsIgnoreCase("off")
+        String chatFormatMode = java.util.Objects.toString(plugin.getConfig().get("integration.chat-format"), "off").toLowerCase(Locale.ROOT).trim();
+        if (chatFormatMode.equals("false")) chatFormatMode = "off";
+        else if (chatFormatMode.equals("true")) chatFormatMode = "on";
+        if (!sc && chatFormatMode.equals("off")
                 && Bukkit.getPluginManager().getPlugin("PlaceholderAPI") == null) {
             line("warn", t("Prefijos y tags no se verán en el chat: no hay SourceChat, PlaceholderAPI ni integration.chat-format.",
                     "Prefixes and tags will not show in chat: no SourceChat, PlaceholderAPI or integration.chat-format."));
