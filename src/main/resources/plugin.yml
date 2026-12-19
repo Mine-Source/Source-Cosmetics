@@ -12,7 +12,7 @@ commands:
     aliases: [scosmetics, scos]
   cosmetics:
     description: Tienda de cosmeticos de chat
-    aliases: [shop, tienda]
+    aliases: [tienda]
   chatcolor:
     description: Color de tu chat
     aliases: [color]
